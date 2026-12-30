@@ -100,6 +100,7 @@ export function checkSchedule(spec, row) {
   let due = row.result.start
   for (const [index, event] of row.events.entries()) {
     const { timing, pair } = event
+    ok(pair?.key && pair.edit && timing, 'missing_receipt')
     if (spec.fast) {
       due = index ? row.events[index - 1].pair.edit.time : row.result.start
     } else if (spec.surface === 'trusted') {
@@ -120,6 +121,7 @@ export function checkSchedule(spec, row) {
     }
     ok(Math.abs(timing.due - due) < 0.001, 'fake_delay')
     ok(timing.sent >= timing.due && timing.sent - timing.due < 2000)
+    ok(timing.applied - timing.sent <= 2000, 'stale_receipt')
     ok(timing.sent >= (index ? row.events[index - 1].pair.edit.time : row.result.start))
     ok(timing.sent <= pair.key.time && timing.received === pair.key.time && timing.applied === pair.edit.time)
   }

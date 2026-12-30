@@ -34,7 +34,8 @@ export function negative(bundle, revision) {
     try {
       verify({ data, manifest }, revision)
     } catch (error) {
-      rejects.push({ name, reason: error.code ?? error.name })
+      ok(error.code === 'ERR_ASSERTION', 'untyped_rejection:' + name)
+      rejects.push({ name, reason: error.code })
       continue
     }
     throw Error('false_acceptance:' + name)

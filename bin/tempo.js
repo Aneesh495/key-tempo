@@ -78,7 +78,8 @@ async function main([command, arg, extra]) {
 try {
   await main(process.argv.slice(2))
 } catch (error) {
-  const code = error instanceof LabError ? error.code : error instanceof SyntaxError ? 'invalid_json' : 'verification_or_runtime_failed'
+  const code = error instanceof LabError ? error.code : error instanceof SyntaxError ? 'invalid_json' :
+    error.code === 'ERR_ASSERTION' ? 'evidence_rejected' : 'runtime_failed'
   console.error(JSON.stringify({ status: 'failed', code }))
   process.exitCode = 1
 }
