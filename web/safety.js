@@ -11,6 +11,7 @@ const failures = {
 export async function probe(kind) {
   const editor = document.querySelector('#editor')
   const secret = 'Private word, 113!'
+  document.getElementById('prompt').textContent = secret
   editor.value = ''
   editor.readOnly = false
   editor.focus()

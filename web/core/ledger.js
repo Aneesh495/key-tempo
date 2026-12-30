@@ -8,7 +8,6 @@ export class Ledger {
     this.events = []
     this.firstPass = 0
     this.initial = 0
-    this.lastReason = null
     this.cells = []
     this.mistakes = 0
     this.erased = 0

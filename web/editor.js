@@ -50,6 +50,7 @@ export class Editor {
     requireThat(session.status === 'running', 'stale_target')
     requireThat(element.isConnected && element === document.activeElement && !document.hidden &&
       document.hasFocus(), 'focus_lost')
+    requireThat(document.getElementById('prompt').textContent === session.target, 'stale_target')
     requireThat(element.selectionStart === element.value.length && element.selectionEnd === element.value.length,
       'selection_changed')
   }
@@ -63,6 +64,7 @@ export class Editor {
     requireThat(!event.ctrlKey && !event.metaKey && !event.isComposing, 'unsupported_input')
     if (event.key === 'Shift' || event.key === 'Alt') return
     requireThat(event.isTrusted === (this.human && !this.virtual) && !event.repeat, 'unexpected_key')
+    requireThat(this.element.value === this.session.ledger.cells.join(''), 'stale_target')
     if (this.human && !this.virtual && !['qwerty', 'touch'].includes(this.session.settings.layout)) {
       event.preventDefault()
       const key = fromPosition(event.code, event.shiftKey, event.altKey, this.session.settings.layout)

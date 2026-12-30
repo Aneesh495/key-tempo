@@ -11,6 +11,7 @@ export class Session {
     this.actions = human ? null : plan(prompt, this.settings, changes)
     this.offsets = human || fast ? null : deadlines(this.actions, this.settings)
     this.record = record
+    this.target = prompt
     this.controller = new AbortController()
     this.ledger = new Ledger(prompt, performance.now(), crypto.randomUUID())
     this.status = 'running'
@@ -29,9 +30,10 @@ export class Session {
     this.controller.signal.throwIfAborted()
     const index = this.ledger.events.length
     const action = this.actions?.[index]
-    requireThat(!this.actions || action, 'extra_event')
+    requireThat(index < 1536 && (!this.actions || action), 'extra_event')
     requireThat(pair?.key && pair.edit, 'missing_receipt')
     requireThat(pair.key.time >= sent && pair.edit.time <= performance.now(), 'clock_order')
+    requireThat(pair.edit.time - sent <= 2000, 'stale_target')
     this.ledger.receive(pair.key, pair.edit, action)
     const timing = { due, sent, received: pair.key.time, applied: pair.edit.time }
     this.timings.push(timing)
@@ -53,6 +55,7 @@ export class Session {
         checkClock(this.ledger.last, sent, due)
         this.sent++
         const pair = await surface.send(action, signal)
+        signal.throwIfAborted()
         this.accept(pair, due, sent)
         update(this)
       }
