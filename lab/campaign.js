@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, renameSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, renameSync, existsSync, rmSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { arch, cpus, platform, release } from 'node:os'
 import { requireThat } from '../web/core/text.js'
@@ -11,6 +11,8 @@ import { revision, sha, source } from '../verify/source.js'
 import { hashes, verify } from '../verify/bundle.js'
 
 function storage() {
+  const local = execFileSync('du', ['-sk', '.'], { encoding: 'utf8' })
+  requireThat(Number(local.split(/\s+/)[0]) * 1024 < 4500000000, 'project_limit')
   if (platform() !== 'darwin') return
   const used = execFileSync('df', ['-k', '/System/Volumes/Data'], { encoding: 'utf8' })
   const parts = used.trim().split('\n').at(-1).split(/\s+/)
@@ -24,6 +26,7 @@ export async function campaign() {
   requireThat(process.versions.node === '24.21.0', 'wrong_node')
   storage()
   const commit = revision()
+  requireThat(!existsSync('evidence/' + commit), 'evidence_exists')
   const spec = workload(native)
   const meta = {
     version: 1, revision: commit, source: source(), workload: sha(JSON.stringify(spec)),
@@ -36,11 +39,27 @@ export async function campaign() {
   let probes
   await browserLab(async (page, version) => {
     meta.browser = version
+    requireThat(version === '153.0.8010.12', 'wrong_browser')
     const start = performance.now()
+    meta.batchStart = start
+    meta.intervals = []
     for (const input of spec) {
+      const from = performance.now()
       const row = await capture(page, input)
-      records.push({ spec: input, row, score: replay(input, row) })
-      if (records.length === 1080) meta.wallMs = performance.now() - start
+      const to = performance.now()
+      try {
+        records.push({ spec: input, row, score: replay(input, row) })
+      } catch (error) {
+        mkdirSync('evidence', { recursive: true, mode: 0o700 })
+        const failure = mkdtempSync('evidence/.failed-')
+        writeFileSync(failure + '/failure.json', JSON.stringify({
+          revision: commit, id: input.id, status: row.result.status, received: row.result.received,
+          sent: row.result.sent, reason: error.code ?? error.name, row
+        }))
+        throw new Error('capture_failure:' + input.id)
+      }
+      if (records.length <= 1080) meta.intervals.push([from, to])
+      if (records.length === 1080) meta.wallMs = to - start
       requireThat(performance.now() - start < 120000, 'runtime_limit')
     }
     probes = await page.evaluate(async () => (await import('/safety.js')).probes())
@@ -53,6 +72,7 @@ export async function campaign() {
     'summary.json': JSON.stringify(summary, null, 2)
   }
   requireThat(Buffer.byteLength(data['events.jsonl']) < 64000000, 'evidence_limit')
+  if (native) requireThat(statSync('.build/desk').size < 16000000, 'native_limit')
   const manifest = hashes(data)
   verify({ data, manifest }, commit)
   mkdirSync('evidence', { recursive: true, mode: 0o700 })

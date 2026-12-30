@@ -45,6 +45,13 @@ export function verify(bundle, expectedRevision) {
     return { spec, row, score: replay(spec, row) }
   })
   checkProbes(JSON.parse(data['safety.json']))
+  ok(meta.intervals.length === 1080)
+  let last = meta.batchStart
+  for (const [index, [start, end]] of meta.intervals.entries()) {
+    ok(start >= last && end > start && end - start >= records[index].score.elapsed)
+    last = end
+  }
+  ok(last - meta.batchStart === meta.wallMs)
   const summary = summarize(records, meta.wallMs)
   deepStrictEqual(summary, JSON.parse(data['summary.json']))
   ok(summary.generated.passages === 1080 && meta.wallMs >= summary.generated.elapsed)
