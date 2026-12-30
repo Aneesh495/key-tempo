@@ -36,6 +36,7 @@ struct Reply: Encodable {
     var key: KeyReceipt?
     var edit: EditReceipt?
     var error: String?
+    var clock: Double?
 }
 
 func now() -> Double {
@@ -136,7 +137,9 @@ let decoder = JSONDecoder()
 while let line = readLine() {
     autoreleasepool {
         let reply: Reply
-        if line.utf8.count <= 2048, let request = try? decoder.decode(Request.self, from: Data(line.utf8)) {
+        if line == "clock" {
+            reply = Reply(clock: now())
+        } else if line.utf8.count <= 2048, let request = try? decoder.decode(Request.self, from: Data(line.utf8)) {
             reply = desk.send(request)
         } else {
             reply = Reply(error: "invalid_request")
