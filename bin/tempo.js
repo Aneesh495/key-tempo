@@ -1,11 +1,71 @@
 import { Session } from '../web/core/run.js'
 import { MemoryEditor } from '../web/core/memory.js'
+import { LabError, requireThat } from '../web/core/text.js'
+import { config } from '../web/core/config.js'
+import { NativeEditor } from '../lab/native.js'
+import { readBundle, verify } from '../verify/bundle.js'
+import { revision } from '../verify/source.js'
 
-if (process.argv[2] !== 'demo') {
-  console.error('Usage: node bin/tempo.js demo')
-  process.exitCode = 2
-} else {
-  const session = new Session('Tempo!', { accuracy: 100, speed: 120 })
-  const score = await session.play(new MemoryEditor(session.ledger.iteration))
-  console.log(JSON.stringify({ surface: 'memory', actor: 'bot', ...score }))
+async function demo(surface, input) {
+  const options = config(input?.options ?? { speed: 120, accuracy: 100 })
+  const text = input?.text ?? 'Tempo!'
+  const session = new Session(text, options)
+  const iteration = session.ledger.iteration
+  const editor = surface === 'memory' ? new MemoryEditor(iteration) : new NativeEditor(iteration)
+  try {
+    if (surface !== 'memory') {
+      await editor.ready(session.controller.signal)
+      session.ledger.start = session.ledger.last = performance.now()
+    }
+    const score = await session.play(editor)
+    console.log(JSON.stringify({ surface, actor: 'bot', ...score }))
+    if (score.status !== 'complete') process.exitCode = 1
+  } finally {
+    editor.close()
+  }
+}
+
+async function input() {
+  const parts = []
+  let bytes = 0
+  for await (const chunk of process.stdin) {
+    bytes += chunk.length
+    requireThat(bytes <= 65536, 'input_limit')
+    parts.push(chunk)
+  }
+  const value = JSON.parse(Buffer.concat(parts).toString('utf8'))
+  requireThat(value && typeof value.text === 'string' &&
+    Object.keys(value).every(key => ['text', 'options'].includes(key)), 'invalid_input')
+  return value
+}
+
+async function main([command, arg, extra]) {
+  requireThat(!extra, 'invalid_command')
+  switch (command) {
+    case 'demo':
+    case 'native':
+      requireThat(!arg || arg === '--stdin', 'invalid_command')
+      return demo(command === 'demo' ? 'memory' : 'appkit', arg ? await input() : null)
+    case 'acceptance': {
+      requireThat(!arg, 'invalid_command')
+      const { campaign } = await import('../lab/campaign.js')
+      console.log(JSON.stringify(await campaign(), null, 2))
+      return
+    }
+    case 'verify': {
+      const path = arg ?? 'evidence/' + revision()
+      const summary = verify(readBundle(path), process.env.KEY_TEMPO_REVISION)
+      console.log(JSON.stringify({ status: 'verified', count: summary.count, challenge: summary.challenge }))
+      return
+    }
+    default: throw new LabError('invalid_command')
+  }
+}
+
+try {
+  await main(process.argv.slice(2))
+} catch (error) {
+  const code = error instanceof LabError ? error.code : error instanceof SyntaxError ? 'invalid_json' : 'verification_or_runtime_failed'
+  console.error(JSON.stringify({ status: 'failed', code }))
+  process.exitCode = 1
 }
