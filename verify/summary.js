@@ -79,11 +79,15 @@ export function summarize(records, wallMs) {
     paced[speed] = group(records.filter(({ spec }) => spec.category === 'paced' && spec.options.speed === speed))
     keyboard[speed] = keyboardGroup(records.filter(({ spec }) => spec.category === 'keyboard' && spec.options.speed === speed))
   }
+  const paired = records.filter(({ spec }) => spec.category === 'paired')
+  const policies = ['immediate', 'word', 'none']
   return {
     count: records.length, generated, wallMs,
+    paired: Object.fromEntries(policies.map(policy => [policy, group(paired.filter(({ spec }) =>
+      spec.options.correction === policy))])),
     sustainedWpm: 12000 * generated.correct / wallMs,
     categories: Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key, group(rows)])),
-    policies: Object.fromEntries(['immediate', 'word', 'none'].map(policy =>
+    policies: Object.fromEntries(policies.map(policy =>
       [policy, group(subset.filter(({ spec }) => spec.options.correction === policy))])),
     challenge: {
       ...challenge.row.result, value: challenge.row.value,

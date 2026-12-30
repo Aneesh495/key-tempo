@@ -38,7 +38,7 @@ function stage() {
   assert.equal(meta.native, true)
   assert.equal(meta.nativeSha256, sha(readFileSync('.build/desk')))
   const rejections = negative(bundle, revisionId)
-  assert.equal(rejections.length, 12)
+  assert.equal(rejections.length, 14)
   mkdirSync(folder, { recursive: true, mode: 0o700 })
   const temp = asset('mac-build')
   mkdirSync(temp)
@@ -80,7 +80,7 @@ function stage() {
     'The slow browser control measured ' + rate(summary.control.control.wpm) + ' WPM. The bot measured ' +
       rate(summary.control.bot.wpm) + ' WPM on the same text. Both runs were automated.',
     '',
-    'All 12 altered bundles failed replay after their hashes were recomputed. Each evidence archive includes the full event stream, safety probes, summary and payload hashes.',
+    'All 14 altered bundles failed replay after their hashes were recomputed. Each evidence archive includes the full event stream, safety probes, summary and payload hashes.',
     '',
     '## Open gates',
     '',

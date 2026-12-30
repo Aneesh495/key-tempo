@@ -42,6 +42,7 @@ export function verify(bundle, expectedRevision) {
   const seen = new Set()
   const limits = []
   const keyboard = []
+  const paired = new Map()
   const records = rows.map((line, i) => {
     const spec = specs[i]
     const row = JSON.parse(line)
@@ -55,6 +56,13 @@ export function verify(bundle, expectedRevision) {
     if (spec.category === 'keyboard-limit') {
       keyboard.push(row.events.map(event => [event.pair.key.code, event.pair.edit.value]))
     }
+    if (spec.category === 'paired') {
+      const initial = row.events.filter(event => ['initial', 'mistake'].includes(event.action.reason))
+        .map(event => event.pair.key.key)
+      if (paired.has(spec.text)) deepStrictEqual(paired.get(spec.text), initial)
+      else paired.set(spec.text, initial)
+      ok(score.exact === (spec.options.correction !== 'none'))
+    }
     if (spec.category === 'paced' || spec.surface === 'trusted') {
       ok(score.exact && score.accepted === score.target && score.wpm > 0)
     }
@@ -62,7 +70,7 @@ export function verify(bundle, expectedRevision) {
   })
   ok(limits.length === 5)
   for (const run of limits.slice(1)) deepStrictEqual(run, limits[0])
-  ok(keyboard.length === 5)
+  ok(keyboard.length === 5 && paired.size === 4)
   for (const run of keyboard.slice(1)) deepStrictEqual(run, keyboard[0])
   checkProbes(JSON.parse(data['safety.json']))
   ok(meta.intervals.length === 1080)

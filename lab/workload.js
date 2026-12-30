@@ -47,6 +47,15 @@ export function workload(native) {
   for (let i = 0; i < 5; i++) {
     cases.push(caseFor('limit-' + i, 'limit', 'A salt breeze lifts the flag. '.repeat(10), { accuracy: 100 }))
   }
+  const pairs = ['Red, red! A blue kite.', 'Niña, mañana. Café.', 'Tess sees a balloon.', '👋🏽 é ä́! A flag 🇮🇳.']
+  for (const [i, passage] of pairs.entries()) {
+    for (const j of policies.keys()) {
+      const correction = policies[(i + j) % policies.length]
+      cases.push(caseFor('paired-' + i + '-' + correction, 'paired', passage, {
+        speed: 900, seed: 817 + i, accuracy: 85, correction, slowdown: 2, layout: layouts[i]
+      }, { fast: false }))
+    }
+  }
   const keyboardText = 'Tap tap! A red kite turns.'
   for (const speed of [600, 900, 1200]) {
     for (let i = 0; i < 3; i++) {
