@@ -24,6 +24,18 @@ export function replay(spec, row) {
   if (trusted) ok(row.schedule.length === events.length && row.origin === result.start)
   else verifyIntent(spec, events, target)
   checkSchedule(spec, row)
+  let lower, upper
+  if (spec.surface === 'appkit') {
+    ok(row.clock.length === 9)
+    let previous = 0
+    for (const { start, native, end } of row.clock) {
+      ok(start >= previous && end >= start && end <= result.start && Number.isFinite(native))
+      previous = end
+    }
+    lower = Math.max(...row.clock.map(sample => sample.start - sample.native))
+    upper = Math.min(...row.clock.map(sample => sample.end - sample.native))
+    ok(upper >= lower && upper - lower < 200)
+  }
   let accepted = 0, mistakes = 0, erased = 0, initial = 0, first = 0
   const buffer = []
   for (const [index, { action, pair }] of events.entries()) {
@@ -36,9 +48,16 @@ export function replay(spec, row) {
       ok(event.iteration === iteration && index === event.index && event.trusted === trusted)
       ok(Number.isFinite(event.time))
       if (spec.surface === 'appkit') {
-        ok(row.clock.bound > 0 && row.clock.bound < 100)
-        ok(event.time === event.nativeTime + row.clock.offset)
+        ok(event.time === event.nativeTime + pair.exchange.offset)
       }
+    }
+    if (spec.surface === 'appkit') {
+      const { start, end, offset } = pair.exchange
+      const low = Math.max(lower, start - key.nativeTime)
+      const high = Math.min(upper, end - edit.nativeTime)
+      ok(low <= high && offset === (low + high) / 2)
+      ok(start >= events[index].timing.sent && start <= key.time && edit.time <= end && end <= result.end)
+      ok(end - start <= 2000 && (!index || start >= events[index - 1].pair.exchange.end))
     }
     ok(key.time <= edit.time)
     if (spec.surface !== 'appkit') ok(edit.before >= key.time && edit.before <= edit.time)

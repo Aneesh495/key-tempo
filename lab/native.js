@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
+import { NativeClock } from './clock.js'
 import { requireThat } from '../web/core/text.js'
 
 export class NativeEditor {
@@ -11,7 +12,8 @@ export class NativeEditor {
     this.child.on('error', () => this.close())
     this.child.stdin.on('error', () => this.close())
     this.lines = createInterface({ input: this.child.stdout, crlfDelay: Infinity })
-    this.offset = null
+    this.clock = new NativeClock()
+    this.closed = false
   }
 
   async request(data, signal) {
@@ -26,7 +28,6 @@ export class NativeEditor {
   }
 
   async ready(signal) {
-    this.clockBound = Infinity
     const deadline = performance.now() + 1500
     for (let i = 0; i < 9; i++) {
       const start = performance.now()
@@ -39,25 +40,20 @@ export class NativeEditor {
         i--
         continue
       }
-      if ((stop - start) / 2 < this.clockBound) {
-        this.offset = (start + stop) / 2 - clock
-        this.clockBound = (stop - start) / 2
-      }
+      this.clock.sample(start, clock, stop)
     }
   }
 
   async send(action, signal) {
-    requireThat(this.offset !== null, 'unready_surface')
+    requireThat(this.clock.samples.length === 9, 'unready_surface')
+    const start = performance.now()
     const pair = await this.request(JSON.stringify({ iteration: this.iteration, ...action }), signal)
-    for (const event of [pair.key, pair.edit]) {
-      requireThat(event, 'missing_receipt')
-      event.nativeTime = event.time
-      event.time += this.offset
-    }
-    return pair
+    return this.clock.align(pair, start, performance.now())
   }
 
   close() {
+    if (this.closed) return
+    this.closed = true
     this.lines.close()
     this.child.stdin.end()
     this.child.kill()

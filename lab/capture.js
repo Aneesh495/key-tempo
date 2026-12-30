@@ -14,7 +14,7 @@ async function native(spec) {
     const result = await session.play(editor)
     return {
       id: spec.id, iteration: session.ledger.iteration, result, events, value: session.ledger.cells.join(''),
-      clock: { offset: editor.offset, bound: editor.clockBound }
+      clock: editor.clock.samples
     }
   } finally {
     editor.close()
