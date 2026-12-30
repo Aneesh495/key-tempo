@@ -1,14 +1,93 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Key Tempo</title>
-<main>
-  <h1>Key Tempo</h1>
-  <p id="prompt">The rain came in sideways.</p>
-  <textarea id="editor" aria-label="Practice editor"></textarea>
-  <button id="play">Run bot</button>
-  <output id="score"></output>
-</main>
-<script type="module" src="main.js"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Key Tempo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Key Tempo</div>
+    <span class="local">Local practice</span>
+    <button id="reset">Clear session</button>
+  </header>
+  <main>
+    <section class="desk" aria-label="Typing practice">
+      <div class="toolbar">
+        <label>Passage
+          <select id="language">
+            <option value="english">English</option>
+            <option value="spanish">Spanish</option>
+            <option value="french">French</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <button id="shuffle">New passage</button>
+        <button id="custom">Edit text</button>
+      </div>
+      <textarea id="source" aria-label="Custom practice text" maxlength="8192" hidden></textarea>
+      <p id="prompt" dir="auto"></p>
+      <textarea id="editor" aria-label="Practice editor" spellcheck="false" autocorrect="off" autocomplete="off"
+        autocapitalize="off" placeholder="Start a practice run or watch the bot type." readonly></textarea>
+      <div id="touch" hidden></div>
+      <div class="actions">
+        <button id="human" class="primary">Practice</button>
+        <button id="play">Run bot</button>
+        <button id="cancel" disabled>Stop <kbd>Esc</kbd></button>
+        <output id="score" role="status">Ready</output>
+      </div>
+      <div class="stats">
+        <div>Accepted WPM<strong id="wpm">0</strong></div>
+        <div>Raw WPM<strong id="raw">0</strong></div>
+        <div>Accuracy<strong id="accuracy">0%</strong></div>
+        <div>Correct<strong id="count">0</strong></div>
+      </div>
+      <div class="chart">
+        <div class="toolbar">
+          <h2>Speed over time</h2>
+          <select id="metric" aria-label="Chart metric">
+            <option value="speed">WPM</option>
+            <option value="delay">Receipt delay</option>
+            <option value="jitter">Timing drift</option>
+          </select>
+        </div>
+        <canvas id="plot" width="760" height="180" aria-label="Speed by event"></canvas>
+        <input type="range" min="0" max="0" value="0" id="scrub" aria-label="Inspect event">
+        <output id="detail">Start a run to inspect individual receipts.</output>
+      </div>
+    </section>
+    <aside>
+      <h2>Settings</h2>
+      <form id="settings">
+        <label>Mode<select name="mode">
+          <option value="key">Per key</option><option value="copy">Copy passage</option>
+        </select></label>
+        <label>Layout<select name="layout">
+          <option value="qwerty">QWERTY</option><option value="dvorak">Dvorak</option>
+          <option value="left">Left hand</option><option value="right">Right hand</option>
+          <option value="touch">Touch</option>
+        </select></label>
+        <label>Practice voice<select name="voice">
+          <option value="off">Off</option><option value="letter">Next letter</option><option value="word">Next word</option>
+        </select></label>
+        <fieldset>
+          <legend>Bot timing</legend>
+          <label>Target WPM<input name="speed" type="number" min="10" max="1200" value="180"></label>
+          <label>Accuracy (%)<input name="accuracy" type="number" min="0" max="100" value="98"></label>
+          <label>Jitter (%)<input name="jitter" type="number" min="0" max="50" value="0"></label>
+          <label>Burst size<input name="burst" type="number" min="1" max="12" value="1"></label>
+          <label>Slowdown<input name="slowdown" type="number" min="1" max="5" step="0.1" value="1"></label>
+          <label>Correction<select name="correction">
+            <option value="immediate">Immediate</option><option value="word">Whole word</option>
+            <option value="none">None</option>
+          </select></label>
+          <label>Seed<input name="seed" type="number" min="1" max="4294967295" value="38"></label>
+        </fieldset>
+      </form>
+      <p id="hint">Per-key runs reject paste and stop when the editor loses focus.</p>
+    </aside>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
 </html>
