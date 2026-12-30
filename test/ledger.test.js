@@ -2,6 +2,25 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Ledger } from '../web/core/ledger.js'
 
+test('corrected speed uses the remaining aligned graphemes', () => {
+  const ledger = new Ledger('é', 100, 'id')
+  for (const [index, key] of ['x', 'Backspace', 'é'].entries()) {
+    const time = 200 + index * 100
+    const value = key === 'Backspace' ? '' : key
+    ledger.receive({ iteration: 'id', index, key, time }, {
+      iteration: 'id', index, time, data: value, value,
+      type: key === 'Backspace' ? 'deleteContentBackward' : 'insertText'
+    }, { key, reason: index === 2 ? 'repair' : 'initial' })
+  }
+  const score = ledger.score()
+  assert.equal(score.wpm, 40)
+  assert.equal(score.rawWpm, 80)
+  assert.equal(score.firstAccuracy, 0)
+  assert.equal(score.accuracy, 1)
+  assert.equal(score.erased, 1)
+  assert.equal(JSON.stringify(ledger.events).includes('é'), false)
+})
+
 test('missing and stale receipts cannot advance an iteration', () => {
   const ledger = new Ledger('a', 0, 'fresh')
   const key = { iteration: 'fresh', key: 'a', index: 0, time: 1 }

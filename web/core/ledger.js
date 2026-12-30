@@ -6,6 +6,9 @@ export class Ledger {
     this.start = start
     this.iteration = iteration
     this.events = []
+    this.firstPass = 0
+    this.initial = 0
+    this.lastReason = null
     this.cells = []
     this.mistakes = 0
     this.erased = 0
@@ -13,13 +16,17 @@ export class Ledger {
     this.last = start
   }
 
-  receive(key, edit) {
+  receive(key, edit, intent = null) {
     const index = this.events.length
     requireThat(key && edit, 'missing_receipt')
     for (const row of [key, edit]) {
       requireThat(row.iteration === this.iteration && row.index === index, 'wrong_iteration')
     }
     requireThat(key.time >= this.last && edit.time >= key.time && Number.isFinite(edit.time), 'clock_order')
+    if (intent) {
+      requireThat(intent.key === key.key && intent.code === key.code && intent.shift === key.shift &&
+        Boolean(intent.mirror) === Boolean(key.mirror) && intent.kind === key.kind, 'unexpected_key')
+    }
     const next = this.cells.slice()
     if (key.key === 'Backspace') {
       requireThat(edit.type === 'deleteContentBackward' && next.length, 'invalid_delete')
@@ -32,12 +39,21 @@ export class Ledger {
     if (key.key === 'Backspace') {
       this.erased++
     } else {
-      if (this.target[this.cells.length] !== edit.data) this.mistakes++
+      const wrong = this.target[this.cells.length] !== edit.data
+      if (wrong) this.mistakes++
+      if (intent?.reason !== 'repair') {
+        this.initial++
+        if (!wrong) this.firstPass++
+      }
       this.accepted++
     }
     this.last = edit.time
     this.cells = next
-    this.events.push({ key, edit })
+    this.events.push({
+      keyTime: key.time, editTime: edit.time, trusted: key.trusted === true && edit.trusted === true,
+      erase: key.key === 'Backspace', position: next.length, mistakes: this.mistakes,
+      correct: next.filter((cell, i) => this.target[i] === cell).length
+    })
   }
 
   score() {
@@ -45,7 +61,9 @@ export class Ledger {
     const correct = this.cells.filter((cell, i) => cell === this.target[i]).length
     const rate = elapsed > 0 ? 12000 / elapsed : 0
     return {
-      elapsed, accepted: this.accepted, erased: this.erased, mistakes: this.mistakes,
+      elapsed, firstAccuracy: this.initial ? this.firstPass / this.initial : 0,
+      accuracy: correct / Math.max(this.target.length, this.cells.length),
+      accepted: this.accepted, erased: this.erased, mistakes: this.mistakes,
       correct, exact: correct === this.target.length && this.cells.length === correct,
       rawWpm: this.accepted * rate, wpm: correct * rate
     }
