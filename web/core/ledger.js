@@ -8,6 +8,7 @@ export class Ledger {
     this.events = []
     this.firstPass = 0
     this.initial = 0
+    this.initialPositions = new Set()
     this.cells = []
     this.mistakes = 0
     this.erased = 0
@@ -40,7 +41,8 @@ export class Ledger {
     } else {
       const wrong = this.target[this.cells.length] !== edit.data
       if (wrong) this.mistakes++
-      if (intent?.reason !== 'repair') {
+      if (!this.initialPositions.has(this.cells.length)) {
+        this.initialPositions.add(this.cells.length)
         this.initial++
         if (!wrong) this.firstPass++
       }

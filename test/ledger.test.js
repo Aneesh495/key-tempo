@@ -21,6 +21,20 @@ test('corrected speed uses the remaining aligned graphemes', () => {
   assert.equal(JSON.stringify(ledger.events).includes('é'), false)
 })
 
+test('human retries cannot turn a first-pass error into a hit', () => {
+  const ledger = new Ledger('a', 0, 'id')
+  for (const [index, key] of ['b', 'Backspace', 'a'].entries()) {
+    const time = 100 * (index + 1)
+    const erased = key === 'Backspace'
+    ledger.receive({ iteration: 'id', index, key, time }, {
+      iteration: 'id', index, time, data: erased ? null : key, value: erased ? '' : key,
+      type: erased ? 'deleteContentBackward' : 'insertText'
+    })
+  }
+  assert.equal(ledger.score().firstAccuracy, 0)
+  assert.equal(ledger.score().accuracy, 1)
+})
+
 test('missing and stale receipts cannot advance an iteration', () => {
   const ledger = new Ledger('a', 0, 'fresh')
   const key = { iteration: 'fresh', key: 'a', index: 0, time: 1 }
