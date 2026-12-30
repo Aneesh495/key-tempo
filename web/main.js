@@ -54,6 +54,8 @@ function lock(active) {
     control.disabled = active
   }
   get('cancel').disabled = !active
+  if (!active) get('hint').textContent = form.mode.value === 'copy' ? 'Copy mode fills the editor without scoring.' :
+    'Per-key runs reject paste and stop when the editor loses focus.'
 }
 
 function reset() {
@@ -126,7 +128,7 @@ function touchKeys(cells, surface) {
     button.textContent = key === ' ' ? 'Space' : key
     button.onpointerdown = event => {
       event.preventDefault()
-      if (running === surface) surface.tap(key)
+      if (event.isTrusted && running === surface) surface.tap(key)
     }
     pad.append(button)
   }

@@ -38,6 +38,23 @@ test('practice remaps physical Dvorak keys and stops on focus loss', async () =>
   })
 })
 
+test('copy and touch mode keep their input boundaries', async () => {
+  await browserLab(async page => {
+    await page.click('#custom')
+    await page.fill('#source', 'é 👋🏽')
+    await page.selectOption('[name=mode]', 'copy')
+    await page.click('#play')
+    assert.equal(await page.inputValue('#editor'), 'é 👋🏽')
+    assert.equal(await page.textContent('#wpm'), '0')
+    await page.selectOption('[name=mode]', 'key')
+    await page.selectOption('[name=layout]', 'touch')
+    await page.click('#human')
+    for (const key of ['é', 'Space', '👋🏽']) await page.getByRole('button', { name: key, exact: true }).click()
+    assert.equal(await page.textContent('#score'), 'complete')
+    assert.equal(await page.textContent('#count'), '3/3')
+  })
+})
+
 test('browser demo uses its own live editor', async () => {
   await browserLab(async page => {
     await page.fill('[name=speed]', '1200')
