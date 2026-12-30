@@ -12,7 +12,7 @@ const revisionId = revision()
 const folder = resolve(process.argv[3] ?? '../stage')
 const asset = name => resolve(folder, name)
 const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim()
-const remote = path => execFileSync('gh', ['api', 'repos/' + repo + '/' + path], { encoding: 'utf8' })
+const remote = path => execFileSync('gh', ['api', 'repos/' + repo + (path ? '/' + path : '')], { encoding: 'utf8' })
 const exec = (file, args) => execFileSync(file, args, { stdio: 'inherit', timeout: 150000 })
 const files = ['key-tempo.tar.gz', 'linux-evidence.tar.gz', 'macos-evidence.tar.gz',
   'key-tempo-macos-arm64.tar.gz', 'release-notes.md', 'negative-controls.json']
@@ -34,7 +34,9 @@ function stage() {
   const path = 'evidence/' + revisionId
   const bundle = readBundle(path)
   const summary = verify(bundle, revisionId)
-  assert.equal(JSON.parse(bundle.data['meta.json']).native, true)
+  const meta = JSON.parse(bundle.data['meta.json'])
+  assert.equal(meta.native, true)
+  assert.equal(meta.nativeSha256, sha(readFileSync('.build/desk')))
   const rejections = negative(bundle, revisionId)
   assert.equal(rejections.length, 12)
   mkdirSync(folder, { recursive: true, mode: 0o700 })

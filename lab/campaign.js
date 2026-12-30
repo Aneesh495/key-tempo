@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, renameSync, existsSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, renameSync, existsSync, rmSync, statSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { arch, cpus, platform, release } from 'node:os'
 import { requireThat } from '../web/core/text.js'
@@ -32,6 +32,7 @@ export async function campaign() {
     version: 1, revision: commit, source: source(), workload: sha(JSON.stringify(spec)),
     native, node: process.versions.node, icu: process.versions.icu, unicode: process.versions.unicode,
     platform: platform(), arch: arch(), cpu: cpus()[0].model, os: release(),
+    nativeSha256: native ? sha(readFileSync('.build/desk')) : null,
     swift: native ? execFileSync('swiftc', ['--version'], { encoding: 'utf8' }).trim() : null,
     started: new Date().toISOString()
   }
