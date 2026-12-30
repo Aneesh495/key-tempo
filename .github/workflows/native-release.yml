@@ -1,0 +1,88 @@
+name: Stage native release
+on:
+  workflow_dispatch:
+    inputs:
+      windows_run:
+        description: Successful tag check with Windows receipts
+        required: true
+        type: string
+      mode:
+        description: Stage draft or verify published release
+        required: true
+        type: choice
+        options: [stage, verify]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  macos:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Aneesh495/key-tempo'
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WINDOWS_RUN: ${{ inputs.windows_run }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - name: Verify source and tag
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node -p '"v" + require("./package.json").version')" = "$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          echo "STAGE=$RUNNER_TEMP/stage" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/stage"
+      - name: Verify Windows run and download receipts
+        if: inputs.mode == 'stage'
+        run: |
+          [[ "$WINDOWS_RUN" =~ ^[0-9]+$ ]]
+          test "$(gh run view "$WINDOWS_RUN" --json conclusion,headSha --jq '.conclusion+" "+.headSha')" = "success $GITHUB_SHA"
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease')" = true
+          gh run download "$WINDOWS_RUN" -n windows-replay -D "$STAGE/windows"
+          gh release download "$GITHUB_REF_NAME" -D "$STAGE"
+      - name: Build and measure the native lab
+        if: inputs.mode == 'stage'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install chromium --only-shell
+          make native
+          make test
+          make acceptance
+          make verify
+          node bin/release.js stage "$STAGE"
+          node bin/release.js manifest "$STAGE"
+          cat "$STAGE/release-notes.md"
+          cat "$STAGE/SHA256SUMS"
+      - name: Verify downloaded release
+        if: inputs.mode == 'verify'
+        run: |
+          gh release download "$GITHUB_REF_NAME" -D "$STAGE"
+          node bin/release.js verify "$STAGE"
+      - name: Exercise packaged entry points
+        run: |
+          cd "$STAGE"
+          shasum -a 256 -c SHA256SUMS
+          for os in linux windows macos; do
+            mkdir "proof-$os"
+            tar -xzf "$os-evidence.tar.gz" -C "proof-$os"
+          done
+          mkdir portable native
+          tar -xzf key-tempo.tar.gz -C portable
+          tar -xzf key-tempo-macos-arm64.tar.gz -C native
+          cd portable/key-tempo
+          node bin/tempo.js demo
+          for os in linux windows macos; do
+            KEY_TEMPO_REVISION="$GITHUB_SHA" node bin/tempo.js verify "$STAGE/proof-$os/$GITHUB_SHA"
+          done
+          cd "$STAGE/native/key-tempo"
+          node bin/tempo.js native
+          test "$(shasum -a 256 .build/desk | cut -d ' ' -f1)" = "$(node -p "require('$STAGE/proof-macos/$GITHUB_SHA/meta.json').nativeSha256")"
+          KEY_TEMPO_REVISION="$GITHUB_SHA" node bin/tempo.js negative "$STAGE/proof-macos/$GITHUB_SHA"
+      - name: Attach verified native and Windows assets
+        if: inputs.mode == 'stage'
+        run: |
+          gh release upload "$GITHUB_REF_NAME" "$STAGE/macos-evidence.tar.gz" "$STAGE/windows-evidence.tar.gz" "$STAGE/key-tempo-macos-arm64.tar.gz" "$STAGE/release-notes.md" "$STAGE/negative-controls.json" "$STAGE/SHA256SUMS"

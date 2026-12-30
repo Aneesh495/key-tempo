@@ -19,7 +19,7 @@ const files = ['key-tempo.tar.gz', 'linux-evidence.tar.gz', 'macos-evidence.tar.
 
 function checkSource() {
   assert.match(tag, /^v\d+\.\d+\.\d+-rc\.\d+$/)
-  assert.equal(git(['remote', 'get-url', 'origin']), 'https://github.com/' + repo + '.git')
+  assert.equal(git(['remote', 'get-url', 'origin']).replace(/\.git$/, ''), 'https://github.com/' + repo)
   const info = JSON.parse(remote(''))
   assert.equal(info.full_name, repo)
   assert.equal(info.visibility, 'public')
@@ -60,7 +60,7 @@ function stage() {
     '',
     'Source revision `' + revisionId + '`.',
     '',
-    'The portable archive runs with Node 24.21.0. The macOS arm64 archive includes the AppKit bridge built on Apple M2. Run `make start` for the browser or `node bin/tempo.js native` for the native demo.',
+    'The portable archive runs with Node 24.21.0. The macOS arm64 archive includes the AppKit bridge built on ' + meta.cpu + '. Run `make start` for the browser or `node bin/tempo.js native` for the native demo.',
     '',
     '## Windows browser and CLI',
     '',
