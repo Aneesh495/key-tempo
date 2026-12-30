@@ -15,7 +15,7 @@ const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const remote = path => execFileSync('gh', ['api', 'repos/' + repo + (path ? '/' + path : '')], { encoding: 'utf8' })
 const exec = (file, args) => execFileSync(file, args, { stdio: 'inherit', timeout: 150000 })
 const files = ['key-tempo.tar.gz', 'linux-evidence.tar.gz', 'macos-evidence.tar.gz',
-  'key-tempo-macos-arm64.tar.gz', 'release-notes.md', 'negative-controls.json']
+  'key-tempo-macos-arm64.tar.gz', 'windows-evidence.tar.gz', 'release-notes.md', 'negative-controls.json']
 
 function checkSource() {
   assert.match(tag, /^v\d+\.\d+\.\d+-rc\.\d+$/)
@@ -31,6 +31,9 @@ function checkSource() {
 function stage() {
   assert.equal(process.platform, 'darwin')
   assert.equal(process.arch, 'arm64')
+  const windows = readBundle(asset('windows/' + revisionId))
+  assert.equal(JSON.parse(windows.data['meta.json']).platform, 'win32')
+  const windowsSummary = verify(windows, revisionId)
   const path = 'evidence/' + revisionId
   const bundle = readBundle(path)
   const summary = verify(bundle, revisionId)
@@ -48,6 +51,7 @@ function stage() {
   copyFileSync('.build/desk', resolve(temp, 'key-tempo/.build/desk'))
   exec('tar', ['-czf', asset('key-tempo-macos-arm64.tar.gz'), '-C', temp, 'key-tempo'])
   exec('tar', ['-czf', asset('macos-evidence.tar.gz'), '-C', 'evidence', revisionId])
+  exec('tar', ['-czf', asset('windows-evidence.tar.gz'), '-C', asset('windows'), revisionId])
   writeFileSync(asset('negative-controls.json'), JSON.stringify(rejections, null, 2))
   const rate = n => n.toFixed(2)
   const challenge = summary.challenge
@@ -57,6 +61,12 @@ function stage() {
     'Source revision `' + revisionId + '`.',
     '',
     'The portable archive runs with Node 24.21.0. The macOS arm64 archive includes the AppKit bridge built on Apple M2. Run `make start` for the browser or `node bin/tempo.js native` for the native demo.',
+    '',
+    '## Windows browser and CLI',
+    '',
+    'The Windows runner replayed ' + windowsSummary.count + ' cases, including ' + windowsSummary.generated.passages +
+      ' generated passages. Chromium accepted ' + windowsSummary.keyboardLimit.correct +
+      ' graphemes across five rapid keyboard trials. This coverage uses the browser and Node CLI.',
     '',
     '## macOS evidence',
     '',
@@ -77,6 +87,19 @@ function stage() {
     'The held-out run stopped on blur at ' + challenge.accepted + ' graphemes and ' + rate(challenge.wpm) +
       ' accepted WPM. The final edit was receipt ' + challenge.finalReceipt.index + ' with zero-based indexing. The observed prefix was `' + challenge.value + '`.',
     '',
+    'The AppKit view gave up first responder after ' + summary.appkitFocus.accepted +
+      ' accepted graphemes at ' + rate(summary.appkitFocus.wpm) + ' WPM. Its stop receipt recorded ' +
+      summary.appkitFocus.stopReceipt.count + ' edits. The scheduler sent no further keys.',
+    '',
+    'The independent Chromium keyboard sender completed five rapid repetitions with ' +
+      summary.keyboardLimit.correct + ' accepted graphemes and p95 round trip of ' +
+      rate(summary.keyboardLimit.p95RoundTripMs) + ' ms. These were automated key events.',
+    '',
+    '| Requested WPM | Keyboard WPM | p95 sender lateness (ms) | Correct graphemes |',
+    '| --- | --- | --- | --- |',
+    ...Object.entries(summary.keyboard).map(([speed, metrics]) =>
+      '| ' + speed + ' | ' + rate(metrics.wpm) + ' | ' + rate(metrics.p95DriftMs) + ' | ' + metrics.correct + ' |'),
+    '',
     'The slow browser control measured ' + rate(summary.control.control.wpm) + ' WPM. The bot measured ' +
       rate(summary.control.bot.wpm) + ' WPM on the same text. Both runs were automated.',
     '',
@@ -84,11 +107,13 @@ function stage() {
     '',
     '## Open gates',
     '',
-    'A human participant, physical keyboard limits, Windows coverage and a version-specific authorized TypingClub run remain open. The project size requirement remains open. This is an owned-lab prerelease.',
+    'The voluntary Slow comparison page supports a local participant and bot study with text-free receipt verification. The release contains automated controls only.',
+    '',
+    'A human participant, physical keyboard limits and a version-specific authorized TypingClub run remain open. The project size requirement remains open. This is an owned-lab prerelease.',
     '',
     '## Replay',
     '',
-    'Verify SHA256SUMS, extract the project and either evidence archive, then run `node bin/tempo.js verify /path/to/' + revisionId + '` from the project directory.'
+    'Verify SHA256SUMS, extract the project and any evidence archive, then run `node bin/tempo.js verify /path/to/' + revisionId + '` from the project directory.'
   ]
   writeFileSync(asset('release-notes.md'), notes.join('\n') + '\n')
 }

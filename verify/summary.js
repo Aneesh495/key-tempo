@@ -80,6 +80,7 @@ export function summarize(records, wallMs) {
     keyboard[speed] = keyboardGroup(records.filter(({ spec }) => spec.category === 'keyboard' && spec.options.speed === speed))
   }
   const paired = records.filter(({ spec }) => spec.category === 'paired')
+  const nativeStop = records.find(({ spec }) => spec.id === 'appkit-focus')?.row
   const policies = ['immediate', 'word', 'none']
   return {
     count: records.length, generated, wallMs,
@@ -104,6 +105,8 @@ export function summarize(records, wallMs) {
       .map(({ spec, row }) => [spec.id, row.result])),
     appkit: records.some(({ spec }) => spec.surface === 'appkit')
       ? group(records.filter(({ spec }) => spec.category === 'native')) : null,
-    appkitFocus: records.find(({ spec }) => spec.id === 'appkit-focus')?.row ?? null
+    appkitFocus: nativeStop ? {
+      ...nativeStop.result, value: nativeStop.value, stopReceipt: nativeStop.stopReceipts[0]
+    } : null
   }
 }

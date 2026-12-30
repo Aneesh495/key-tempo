@@ -57,5 +57,5 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: make native
-      - run: node --test test/native.test.js
+      - run: node --test test/native.test.js test/clock.test.js
       - run: node bin/tempo.js native
