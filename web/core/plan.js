@@ -18,6 +18,13 @@ export function plan(text, options, changes = []) {
   const settings = config(options)
   const cells = passage(text)
   requireThat(settings.mode === 'key', 'wrong_mode')
+  requireThat(Array.isArray(changes) && changes.length <= cells.length, 'invalid_layout_change')
+  for (const [index, change] of changes.entries()) {
+    requireThat(change && Number.isInteger(change.at) && change.at >= 0 && change.at < cells.length &&
+      (index === 0 || change.at > changes[index - 1].at), 'invalid_layout_change')
+    requireThat(Object.keys(change).length === 2 && Object.hasOwn(change, 'layout'), 'invalid_layout_change')
+    config({ layout: change.layout })
+  }
   const errors = mistakes(cells.length, settings)
   const actions = []
   let layout = settings.layout
@@ -30,7 +37,7 @@ export function plan(text, options, changes = []) {
 
   for (const [position, expected] of cells.entries()) {
     if (changes[change]?.at === position) {
-      layout = config({ layout: changes[change++].layout }).layout
+      layout = changes[change++].layout
     }
     const error = errors.has(position)
     add(error ? (expected === 'x' ? 'z' : 'x') : expected, position, error ? 'mistake' : 'initial')
