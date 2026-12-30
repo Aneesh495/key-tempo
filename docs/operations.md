@@ -1,12 +1,16 @@
 # Operator runbook
 
-Use Node 24.21.0. A local browser and Node are sufficient for ordinary practice. The benchmark needs the pinned Chromium shell from `make bootstrap`. The native bridge needs the macOS SDK and Swift. The release workflow checks Linux and macOS runs independently.
+Use Node 24.21.0. A local browser and Node are sufficient for ordinary practice. The benchmark needs the pinned Chromium shell from `make bootstrap`. The native bridge needs the macOS SDK and Swift. The release checks Linux, macOS and Windows independently.
 
 ## Start and stop
 
 Start with `make start`. Open the loopback URL printed by the server. Escape stops a run. Moving focus or changing the selection also stops it. Clear session removes the active custom passage and study. Close the tab and interrupt the server with Ctrl+C to end local practice.
 
 The UI exposes local voices only. If no matching local voice is installed, select Off. Touch mode uses the on-screen pad. The one-hand layout mirrors the other side of the row with Alt. Physical IME composition, held-key repeats and selection replacement stop the run. Use the bot or touch mode for composed clusters.
+
+## Voluntary slow control
+
+Choose Slow comparison. Press Start practice and type the fixed phrase at roughly one key every 600 ms. Backspace is allowed. Finish the phrase, then select Run bot and Download study. Check the exported file with `node bin/tempo.js verify-study /path/to/key-tempo-study.json`. The verifier requires a complete pair of runs. It reports whether the participant completed the passage at 30 WPM or slower. It verifies timing and match classifications from the file. A person must supply the observations. Clear session removes any unfinished run. The public benchmark does not import or publish this download.
 
 ## Recovery
 

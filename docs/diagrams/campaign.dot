@@ -5,8 +5,8 @@ digraph campaign {
   cases [label="Frozen workload"]
   dom [label="1,080 generated cases"]
   held [label="Held-out focus stop"]
-  controls [label="Paced, stress and\ntrusted controls"]
-  native [label="AppKit on macOS"]
+  controls [label="Paced, matched correction\nand trusted keyboard trials"]
+  native [label="AppKit on macOS\nincluding focus transfer"]
   events [label="Event rows"]
   cases -> {dom held controls native}
   {dom held controls native} -> events

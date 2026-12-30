@@ -12,6 +12,8 @@ make start
 
 Open http://127.0.0.1:4173. Pick a language or enter a passage you have permission to use. Choose Practice for manual entry or Run bot for a paced demonstration. Escape stops either run. Use the slider to inspect individual receipts and the comparison table to download a text-free study summary.
 
+For an optional participant study, open [Slow comparison](http://127.0.0.1:4173/study.html). The download contains timestamps and match flags. Run `node bin/tempo.js verify-study /path/to/key-tempo-study.json` to replay the counts and timing locally. The result identifies operator-supplied observations. Browser trust flags alone cannot establish human participation.
+
 The per-key mode blocks paste, cuts and drops. Copy mode fills the editor without recording a score. The prompt stays in memory. Clear session removes the current passage and comparison.
 
 ## Run from a terminal
@@ -41,7 +43,7 @@ make verify
 node bin/tempo.js negative
 ```
 
-On macOS, run `make native` before the tests. The acceptance command needs a clean Git checkout and creates a revision-specific evidence directory. The recorded workload has 1,080 generated passages, a held-out focus loss, paced trials, long repetitions, a slow control and a bot comparison. AppKit adds four cases on macOS. Use the release's evidence directory as an explicit argument to `node bin/tempo.js verify` to replay without a fresh campaign.
+On macOS, run `make native` before the tests. The acceptance command needs a clean Git checkout and creates a revision-specific evidence directory. The workload has 1,080 generated passages, a held-out focus loss, paced trials, matched correction policies, long repetitions, a slow control and a bot comparison. The independent Chromium sender also measures three high-speed profiles and five rapid keyboard trials. AppKit adds five cases on macOS, including an actual first-responder transfer. Use the release's evidence directory as an explicit argument to `node bin/tempo.js verify` to replay without a fresh campaign.
 
 See the [release](https://github.com/Aneesh495/key-tempo/releases) for measured results and the SHA-256 manifest. The [methods](docs/method.md) explain the difference between synthetic stress throughput and paced WPM.
 
@@ -52,8 +54,10 @@ See the [release](https://github.com/Aneesh495/key-tempo/releases) for measured 
 | Browser | Chromium, local textarea, virtual bot and manual practice |
 | macOS | AppKit synthetic events, text storage and optional foreground window |
 | Linux | Browser and CLI |
-| Windows | Unverified |
+| Windows | Browser and CLI on Windows Server 2025 with Chromium |
 | TypingClub | Disabled pending explicit, version-specific permission |
+
+On Windows, run `npm start` for practice. Use `npm ci`, `node node_modules/playwright-core/cli.js install chromium --only-shell`, `npm test`, `node bin/tempo.js acceptance` and `node bin/tempo.js verify` for the full campaign.
 
 The [target policy](docs/target.md) records which editions and modes remain unverified. No external accounts or published scores are used.
 

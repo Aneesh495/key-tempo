@@ -6,7 +6,9 @@ digraph native {
   pipe [label="JSON line"]
   view [label="NSTextView.keyDown"]
   storage [label="NSTextStorage delegate"]
-  clock [label="Clock alignment"]
+  clock [label="Clock interval intersection"]
+  stop [label="resignFirstResponder"]
+  view -> stop -> sender [constraint=false]
   sender -> pipe -> view -> storage -> clock
   view -> clock [label="key receipt"]
   clock -> sender [label="paired reply",constraint=false]
