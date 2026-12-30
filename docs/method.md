@@ -1,0 +1,21 @@
+# Measurement
+
+The [workload](../lab/workload.js) uses original phrases. Its generated cases are a deterministic cross of six categories, five profiles, three accuracy settings and three correction policies. There are 180 passages per category. A unique suffix makes each passage distinct. The held-out passage is a separate fixed example with three layout switches and a forced focus change. Every run replays the complete set.
+
+## Timing
+
+The [scheduler](../web/core/pacing.js) uses absolute deadlines. Base spacing is 12,000 divided by requested WPM in milliseconds. The first event waits one interval. A burst redistributes time within a group. Jitter is a seeded uniform perturbation. Slowdown multiplies the interval after punctuation and before complex graphemes. Late events keep their original deadlines, with a stop after two seconds of lateness.
+
+The receiver clock starts before the first key. Elapsed time ends at the last accepted edit. Initial and final timestamps are never replaced with a requested target duration. The AppKit bridge samples its clock nine times and uses the midpoint of the smallest round trip. The recorded bound is half that trip. A timestamp outside the sender's measured interval fails verification.
+
+Raw WPM counts received insertions, including mistakes and repairs. Accepted WPM counts surviving graphemes at the correct positions. Both use five graphemes per word. First-pass accuracy uses first attempts only. Corrected accuracy divides surviving matches by prompt length, or by the longer buffer if the user typed beyond the prompt. Exact match requires an identical full string.
+
+The p95 is the nearest-rank 95th percentile across event samples. Drift measures sender lateness relative to deadlines. Receipt delay measures sender-to-edit latency. The unpaced stress test has no target spacing. Its drift measures the time to the next send after the preceding receipt. Sustained throughput includes browser calls, verification and inter-passage gaps. Pooled rates include only active passage time.
+
+## Interpreting results
+
+The fastest runs exercise an owned editor with synthetic events. The trusted keyboard control uses Chromium's automation input path at a human pace. A person can run the same exercise with Practice and export an aggregate comparison. Human observations require a consenting participant.
+
+Exact-match intervals use Wilson's 95% interval. Corrected-accuracy intervals resample whole passages 1,000 times with a fixed seed. They describe variation in this workload. The generator, error policy and repeated fragments limit generalization. The five long repetitions bound what the tested browser and hardware handled during this run. A physical keyboard limit requires different equipment.
+
+With no correction, some passages deliberately finish with errors. The verifier distinguishes a completed action plan from an exact match. A focused stop is a partial result and preserves its last accepted prefix. Every unsuccessful attempt stays visible in the original counts.
