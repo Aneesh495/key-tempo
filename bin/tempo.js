@@ -2,13 +2,14 @@ import { Session } from '../web/core/run.js'
 import { MemoryEditor } from '../web/core/memory.js'
 import { LabError, requireThat } from '../web/core/text.js'
 import { config } from '../web/core/config.js'
+import { report } from '../lab/rights.js'
 import { NativeEditor } from '../lab/native.js'
 import { readBundle, verify } from '../verify/bundle.js'
 import { negative } from '../verify/negative.js'
 import { revision } from '../verify/source.js'
 
 async function demo(surface, input, visible = false) {
-  const options = config(input?.options ?? { speed: 120, accuracy: 100 })
+  const options = config(input ? input.options : { speed: 120, accuracy: 100 })
   const text = input?.text ?? 'Tempo!'
   const session = new Session(text, options)
   const iteration = session.ledger.iteration
@@ -34,7 +35,7 @@ async function input() {
     requireThat(bytes <= 65536, 'input_limit')
     parts.push(chunk)
   }
-  const value = JSON.parse(Buffer.concat(parts).toString('utf8'))
+  const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(parts)))
   requireThat(value && typeof value.text === 'string' &&
     Object.keys(value).every(key => ['text', 'options'].includes(key)), 'invalid_input')
   return value
@@ -48,6 +49,10 @@ async function main([command, arg, extra]) {
       const visible = command === 'native' && arg === '--window'
       requireThat(!arg || visible || arg === '--stdin', 'invalid_command')
       return demo(command === 'demo' ? 'memory' : 'appkit', arg === '--stdin' ? await input() : null, visible)
+    case 'rights':
+      requireThat(!arg, 'invalid_command')
+      console.log(JSON.stringify(report()))
+      return
     case 'acceptance': {
       requireThat(!arg, 'invalid_command')
       const { campaign } = await import('../lab/campaign.js')
