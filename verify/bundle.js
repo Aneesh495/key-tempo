@@ -1,0 +1,52 @@
+import { readFileSync, statSync } from 'node:fs'
+import { deepStrictEqual, ok } from 'node:assert/strict'
+import { source, sha } from './source.js'
+import { replay } from './replay.js'
+import { summarize } from './summary.js'
+import { checkProbes } from './safety.js'
+import { workload } from '../lab/workload.js'
+
+export const files = ['meta.json', 'events.jsonl', 'safety.json', 'summary.json']
+
+export function readBundle(path) {
+  const read = file => {
+    const name = path + '/' + file
+    ok(statSync(name).size <= 64000000, 'evidence_limit')
+    return readFileSync(name, 'utf8')
+  }
+  const data = Object.fromEntries(files.map(file => [file, read(file)]))
+  const manifest = JSON.parse(read('manifest.json'))
+  return { data, manifest }
+}
+
+export function hashes(data) {
+  return Object.fromEntries(files.map(file => [file, sha(data[file])]))
+}
+
+export function verify(bundle, expectedRevision) {
+  const { data, manifest } = bundle
+  deepStrictEqual(hashes(data), manifest)
+  const meta = JSON.parse(data['meta.json'])
+  ok(meta.version === 1 && /^[a-f0-9]{40}$/.test(meta.revision))
+  if (expectedRevision) ok(meta.revision === expectedRevision)
+  ok(meta.source === source(), 'source_mismatch')
+  ok(meta.node === '24.21.0' && meta.browser === '153.0.8010.12')
+  ok(typeof meta.native === 'boolean' && meta.wallMs > 0 && meta.wallMs < 120000)
+  const specs = workload(meta.native)
+  ok(meta.workload === sha(JSON.stringify(specs)))
+  const rows = data['events.jsonl'].trimEnd().split('\n')
+  ok(rows.length === specs.length)
+  const seen = new Set()
+  const records = rows.map((line, i) => {
+    const spec = specs[i]
+    const row = JSON.parse(line)
+    ok(!seen.has(row.iteration))
+    seen.add(row.iteration)
+    return { spec, row, score: replay(spec, row) }
+  })
+  checkProbes(JSON.parse(data['safety.json']))
+  const summary = summarize(records, meta.wallMs)
+  deepStrictEqual(summary, JSON.parse(data['summary.json']))
+  ok(summary.generated.passages === 1080 && meta.wallMs >= summary.generated.elapsed)
+  return summary
+}
