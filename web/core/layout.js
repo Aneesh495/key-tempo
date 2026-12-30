@@ -40,8 +40,8 @@ const maps = { qwerty: buildMap(qwerty), dvorak: buildMap(dvorak) }
 
 export function stroke(key, layout) {
   if (key === 'Backspace') return { key, layout, code: key, shift: false, kind: 'erase' }
+  if (layout === 'touch') return { key, layout, code: 'Touch', shift: false, kind: 'touch' }
   if (key === ' ') return { key, layout, code: 'Space', shift: false, kind: 'key' }
-  if (layout === 'touch') return { key, layout, code: 'Unidentified', shift: false, kind: 'touch' }
   if (layout === 'left' || layout === 'right') {
     const physical = maps.qwerty.get(key)
     if (physical) {

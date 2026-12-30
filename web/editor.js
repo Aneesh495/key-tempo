@@ -17,7 +17,9 @@ export class Editor {
       this.listen(name, () => { throw new LabError('blocked_transfer') })
     }
     this.listen('blur', () => this.stop('focus_lost'))
-    this.listen('compositionstart', () => { throw new LabError('unsupported_input') })
+    this.listen('compositionstart', event => {
+      requireThat(!event.isTrusted && !this.human, 'unsupported_input')
+    })
     this.listen('pointerdown', () => { throw new LabError('selection_changed') })
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.stop('focus_lost')
@@ -54,10 +56,10 @@ export class Editor {
     }
     requireThat(!event.ctrlKey && !event.metaKey && !event.isComposing, 'unsupported_input')
     if (event.key === 'Shift' || event.key === 'Alt') return
-    requireThat(event.isTrusted === this.human && !event.repeat, 'unexpected_key')
-    requireThat(event.key === 'Backspace' || (split(event.key).length === 1 && !event.altKey ||
-      !this.human && split(event.key).length === 1), 'unsupported_input')
-    const kind = event.key === 'Backspace' ? 'erase' : event.code === 'Unidentified' ? 'composition' : 'key'
+    requireThat(event.isTrusted === (this.human && !this.virtual) && !event.repeat, 'unexpected_key')
+    requireThat(event.key === 'Backspace' || (split(event.key).length === 1 && (!event.altKey || !this.human)), 'unsupported_input')
+    const kind = event.key === 'Backspace' ? 'erase' : event.code === 'Touch' ? 'touch' :
+      event.code === 'Unidentified' ? 'composition' : 'key'
     this.logger.onKey({
       time: performance.now(), key: event.key, code: event.code, shift: event.shiftKey,
       mirror: event.altKey, kind, trusted: event.isTrusted
@@ -65,7 +67,7 @@ export class Editor {
   }
 
   beforeinput(event) {
-    requireThat(this.logger.key && !this.before && event.isTrusted === this.human, 'out_of_order')
+    requireThat(this.logger.key && !this.before && event.isTrusted === (this.human && !this.virtual), 'out_of_order')
     const erase = this.logger.key.key === 'Backspace'
     requireThat(event.inputType === (erase ? 'deleteContentBackward' : 'insertText') &&
       (erase ? this.element.value.length > 0 : event.data === this.logger.key.key), 'unsupported_input')
@@ -74,13 +76,13 @@ export class Editor {
 
   input(event) {
     requireThat(this.before?.type === event.inputType && this.before.data === event.data &&
-      event.isTrusted === this.human, 'unexpected_edit')
+      event.isTrusted === (this.human && !this.virtual), 'unexpected_edit')
     this.logger.onEdit({
       time: performance.now(), type: event.inputType, data: event.data,
       value: this.element.value, trusted: event.isTrusted, before: this.before.time
     })
     this.before = null
-    if (this.human) {
+    if (this.human && !this.virtual) {
       const pair = this.logger.take()
       this.session.sent++
       this.session.accept(pair, pair.key.time, pair.key.time)
@@ -89,12 +91,35 @@ export class Editor {
     }
   }
 
+  tap(key) {
+    this.virtual = true
+    try {
+      const pair = this.send({ key, code: key === 'Backspace' ? key : 'Touch', shift: false })
+      this.session.sent++
+      this.session.accept(pair, pair.key.time, pair.key.time)
+      this.update(this.session)
+      if (this.session.status !== 'running') this.close()
+    } catch (error) {
+      this.stop(error.code ?? 'surface_failed')
+    } finally {
+      this.virtual = false
+    }
+  }
+
   send(action) {
     this.guard()
     const { element } = this
     requireThat(element.value === this.session.ledger.cells.join(''), 'stale_target')
-    const init = { key: action.key, code: action.code, shiftKey: action.shift, altKey: action.mirror,
+    const init = { key: action.key, code: action.kind === 'touch' ? 'Touch' : action.code,
+      shiftKey: action.shift, altKey: action.mirror,
       bubbles: true, cancelable: true }
+    const modifiers = []
+    if (action.shift) modifiers.push('Shift')
+    if (action.mirror) modifiers.push('Alt')
+    for (const key of modifiers) {
+      element.dispatchEvent(new KeyboardEvent('keydown', { ...init, key, code: key + 'Left' }))
+    }
+    if (action.kind === 'composition') element.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }))
     requireThat(element.dispatchEvent(new KeyboardEvent('keydown', init)), 'rejected_key')
     const erase = action.key === 'Backspace'
     const detail = { inputType: erase ? 'deleteContentBackward' : 'insertText',
@@ -106,6 +131,12 @@ export class Editor {
     element.setRangeText(detail.data ?? '', from, end, 'end')
     element.dispatchEvent(new InputEvent('input', detail))
     element.dispatchEvent(new KeyboardEvent('keyup', init))
+    if (action.kind === 'composition') {
+      element.dispatchEvent(new CompositionEvent('compositionend', { data: action.key }))
+    }
+    for (const key of modifiers.reverse()) {
+      element.dispatchEvent(new KeyboardEvent('keyup', { ...init, key, code: key + 'Left' }))
+    }
     return this.logger.take()
   }
 
