@@ -7,12 +7,12 @@ import { readBundle, verify } from '../verify/bundle.js'
 import { negative } from '../verify/negative.js'
 import { revision } from '../verify/source.js'
 
-async function demo(surface, input) {
+async function demo(surface, input, visible = false) {
   const options = config(input?.options ?? { speed: 120, accuracy: 100 })
   const text = input?.text ?? 'Tempo!'
   const session = new Session(text, options)
   const iteration = session.ledger.iteration
-  const editor = surface === 'memory' ? new MemoryEditor(iteration) : new NativeEditor(iteration)
+  const editor = surface === 'memory' ? new MemoryEditor(iteration) : new NativeEditor(iteration, visible)
   try {
     if (surface !== 'memory') {
       await editor.ready(session.controller.signal)
@@ -45,8 +45,9 @@ async function main([command, arg, extra]) {
   switch (command) {
     case 'demo':
     case 'native':
-      requireThat(!arg || arg === '--stdin', 'invalid_command')
-      return demo(command === 'demo' ? 'memory' : 'appkit', arg ? await input() : null)
+      const visible = command === 'native' && arg === '--window'
+      requireThat(!arg || visible || arg === '--stdin', 'invalid_command')
+      return demo(command === 'demo' ? 'memory' : 'appkit', arg === '--stdin' ? await input() : null, visible)
     case 'acceptance': {
       requireThat(!arg, 'invalid_command')
       const { campaign } = await import('../lab/campaign.js')

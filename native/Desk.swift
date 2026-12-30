@@ -62,9 +62,15 @@ final class Desk: NSTextView, NSTextStorageDelegate {
     var reply = Reply()
     var previous = ""
     var running = false
+    var cancelled: String?
+    var requireFocus = false
 
     override func keyDown(with event: NSEvent) {
-        guard running, reply.key == nil,
+        if !running {
+            cancelled = event.keyCode == 53 ? "cancelled" : "unexpected_key"
+            return
+        }
+        guard reply.key == nil,
               let code = physicalCodes.first(where: { $0.value == event.keyCode })?.key,
               let chars = event.characters else {
             reply.error = "unexpected_key"
@@ -99,7 +105,14 @@ final class Desk: NSTextView, NSTextStorageDelegate {
         editCount += 1
     }
 
+    override func paste(_ sender: Any?) { cancelled = "blocked_transfer" }
+    override func cut(_ sender: Any?) { cancelled = "blocked_transfer" }
+
     func send(_ request: Request) -> Reply {
+        if let cancelled { return Reply(error: cancelled) }
+        if requireFocus && (window?.isKeyWindow != true || window?.firstResponder !== self) {
+            return Reply(error: "focus_lost")
+        }
         reply = Reply()
         if iteration.isEmpty { iteration = request.iteration }
         guard request.iteration == iteration, keyCount < 1536, request.key.utf16.count <= 48,
@@ -124,7 +137,8 @@ final class Desk: NSTextView, NSTextStorageDelegate {
 }
 
 let app = NSApplication.shared
-app.setActivationPolicy(.prohibited)
+let visible = CommandLine.arguments.contains("--window")
+app.setActivationPolicy(visible ? .regular : .prohibited)
 let desk = Desk(frame: NSRect(x: 0, y: 0, width: 680, height: 290))
 desk.isRichText = false
 desk.isAutomaticQuoteSubstitutionEnabled = false
@@ -134,7 +148,7 @@ desk.isContinuousSpellCheckingEnabled = false
 desk.textStorage?.delegate = desk
 let encoder = JSONEncoder()
 let decoder = JSONDecoder()
-while let line = readLine() {
+func exchange(_ line: String) {
     autoreleasepool {
         let reply: Reply
         if line == "clock" {
@@ -148,4 +162,33 @@ while let line = readLine() {
             FileHandle.standardOutput.write(bytes + Data([10]))
         }
     }
+}
+
+if visible {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 300),
+                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    window.title = "Key Tempo   ·   AppKit bot   ·   Esc to stop"
+    window.center()
+    desk.frame = NSRect(x: 20, y: 20, width: 620, height: 260)
+    desk.font = .monospacedSystemFont(ofSize: 21, weight: .medium)
+    desk.textContainerInset = NSSize(width: 10, height: 12)
+    desk.requireFocus = true
+    window.contentView?.addSubview(desk)
+    window.makeKeyAndOrderFront(nil)
+    window.makeFirstResponder(desk)
+    app.activate()
+    let token = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification,
+                                                       object: window, queue: .main) { _ in
+        desk.cancelled = "focus_lost"
+    }
+    DispatchQueue.global().async {
+        while let line = readLine() {
+            DispatchQueue.main.sync { exchange(line) }
+        }
+        DispatchQueue.main.async { app.terminate(nil) }
+    }
+    app.run()
+    NotificationCenter.default.removeObserver(token)
+} else {
+    while let line = readLine() { exchange(line) }
 }
