@@ -11,7 +11,9 @@ const faults = {
   false_success: row => { row.result.exact = true; row.result.status = 'complete' },
   swapped_receipts: row => { row.events.reverse() },
   missing_modifier: row => { row.events[0].pair.key.shift = false },
-  unobserved_text: row => { row.events[0].pair.edit.value += 'x' }
+  unobserved_text: row => { row.events[0].pair.edit.value += 'x' },
+  fabricated_keyboard: row => { row.events[0].pair.key.code = 'KeyX' },
+  delayed_edit: row => { row.events[0].pair.edit.time -= 5 }
 }
 
 export function negative(bundle, revision) {
@@ -22,9 +24,10 @@ export function negative(bundle, revision) {
   const rejects = []
   for (const [name, mutate] of Object.entries(faults)) {
     const rows = lines.slice()
-    const row = JSON.parse(rows[index])
+    const position = name === 'missing_stop' || name === 'false_success' ? index : 0
+    const row = JSON.parse(rows[position])
     mutate(row)
-    rows[index] = JSON.stringify(row)
+    rows[position] = JSON.stringify(row)
     const data = { ...bundle.data, 'events.jsonl': rows.join('\n') + '\n' }
     const manifest = hashes(data)
     ok(manifest['events.jsonl'] !== bundle.manifest['events.jsonl'])
