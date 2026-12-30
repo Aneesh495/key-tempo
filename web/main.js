@@ -4,6 +4,7 @@ import { config } from './core/config.js'
 import { passage, LabError, requireThat } from './core/text.js'
 import { Editor } from './editor.js'
 import { refresh } from './chart.js'
+import { Comparison } from './core/comparison.js'
 import { practiceVoice } from './voice.js'
 
 const get = id => document.getElementById(id)
@@ -15,6 +16,27 @@ const language = get('language')
 let running = null
 let speak = () => {}
 let current = null
+const study = new Comparison()
+
+function showStudy() {
+  get('study').hidden = !study.rows.length
+  get('runs').replaceChildren(...study.rows.map(item => {
+    const row = document.createElement('tr')
+    for (const value of [item.actor, item.layout, item.wpm.toFixed(1), (item.accuracy * 100).toFixed(1) + '%', item.mistakes]) {
+      row.insertCell().textContent = value
+    }
+    return row
+  }))
+}
+
+get('export').onclick = () => {
+  const url = URL.createObjectURL(new Blob([study.export()], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'key-tempo-summary.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
 function settings() {
   requireThat(form.checkValidity(), 'invalid_config')
@@ -52,6 +74,8 @@ function reset() {
 
 function choose() {
   reset()
+  study.clear()
+  showStudy()
   source.hidden = language.value !== 'custom'
   if (source.hidden) {
     source.value = ''
@@ -82,6 +106,10 @@ function show(session) {
     status(session.actions ? 'Bot typing' : 'Practice')
   } else {
     speak(null)
+    if (session.status === 'complete' && running) {
+      study.include(session)
+      showStudy()
+    }
     running = null
     lock(false)
     get('touch').hidden = true
@@ -168,6 +196,8 @@ get('shuffle').onclick = () => {
 }
 source.oninput = () => {
   reset()
+  study.clear()
+  showStudy()
   prompt.textContent = source.value
 }
 form.onsubmit = event => event.preventDefault()

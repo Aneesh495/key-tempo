@@ -50,6 +50,11 @@ kbd { font-size: 12px; margin-left: 4px }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 22px 0; margin-top: 30px; border-block: 1px solid var(--rule); color: var(--muted); font-size: 13px }
 .stats strong { display: block; font-size: 33px; font-weight: 600; color: var(--ink); letter-spacing: -1.1px; font-variant-numeric: tabular-nums }
 .stats div:first-child strong { color: var(--accent) }
+details { padding: 18px 0; border-bottom: 1px solid var(--rule) }
+summary { font-weight: 600; cursor: pointer }
+table { width: 100%; margin-block: 16px; font-size: 14px; text-align: right }
+th:first-child, td:first-child { text-align: left }
+td, th { padding: 5px 0; font-variant-numeric: tabular-nums }
 .chart { padding-top: 24px }
 canvas { width: 100%; display: block; margin-top: 12px }
 #scrub { width: 100%; margin: 8px 0; padding: 0; accent-color: var(--accent) }

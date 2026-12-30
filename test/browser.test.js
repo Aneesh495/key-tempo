@@ -2,6 +2,27 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { browserLab } from '../lab/browser.js'
 
+test('a private passage supports side-by-side comparison and a text-free download', async () => {
+  await browserLab(async page => {
+    await page.click('#custom')
+    await page.fill('#source', 'Sail.')
+    await page.click('#human')
+    await page.keyboard.type('Sail.')
+    await page.click('#play')
+    await page.waitForFunction(() => document.querySelectorAll('#runs tr').length === 2)
+    await page.click('summary')
+    const download = page.waitForEvent('download')
+    await page.click('#export')
+    const file = await download
+    const data = await (await file.createReadStream()).toArray()
+    const json = Buffer.concat(data).toString()
+    assert.equal(json.includes('Sail'), false)
+    assert.deepEqual(JSON.parse(json).runs.map(row => row.actor), ['Practice', 'Bot'])
+    await page.click('#reset')
+    assert.equal(await page.locator('#runs tr').count(), 0)
+  })
+})
+
 test('practice remaps physical Dvorak keys and stops on focus loss', async () => {
   await browserLab(async page => {
     await page.click('#custom')
