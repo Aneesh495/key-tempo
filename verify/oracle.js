@@ -101,15 +101,17 @@ export function checkSchedule(spec, row) {
   for (const [index, event] of row.events.entries()) {
     const { timing, pair } = event
     ok(pair?.key && pair.edit && timing, 'missing_receipt')
-    if (spec.fast) {
-      due = index ? row.events[index - 1].pair.edit.time : row.result.start
-    } else if (spec.surface === 'trusted') {
+    if (spec.surface === 'trusted') {
       const step = row.schedule[index]
-      ok(Math.abs(step.due - (index + 1) * 12000 / options.speed) < 0.001)
+      const expected = spec.fast ? (index ? row.schedule[index - 1].returned : 0) : (index + 1) * 12000 / options.speed
+      ok(Math.abs(step.due - expected) < 0.001)
       ok(step.sent >= step.due && step.returned >= step.sent)
       ok(index === 0 || step.sent >= row.schedule[index - 1].returned)
-      ok(pair.key.time - row.origin >= step.due - 20)
+      ok(pair.key.time - row.origin >= step.sent - 2)
+      ok(pair.edit.time - row.origin <= step.returned + row.setupMs + 2)
       due = pair.key.time
+    } else if (spec.fast) {
+      due = index ? row.events[index - 1].pair.edit.time : row.result.start
     } else {
       const prev = row.events[index - 1]?.pair.key.key
       const key = pair.key.key

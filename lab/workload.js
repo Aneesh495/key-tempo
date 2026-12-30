@@ -46,6 +46,17 @@ export function workload(native) {
   for (let i = 0; i < 5; i++) {
     cases.push(caseFor('limit-' + i, 'limit', 'A salt breeze lifts the flag. '.repeat(10), { accuracy: 100 }))
   }
+  const keyboardText = 'Tap tap! A red kite turns.'
+  for (const speed of [600, 900, 1200]) {
+    for (let i = 0; i < 3; i++) {
+      cases.push(caseFor('keyboard-' + speed + '-' + i, 'keyboard', keyboardText,
+        { speed, accuracy: 100 }, { surface: 'trusted', fast: false }))
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    cases.push(caseFor('keyboard-limit-' + i, 'keyboard-limit', 'A salt breeze lifts the flag. '.repeat(4),
+      { speed: 1200, accuracy: 100 }, { surface: 'trusted', fast: true }))
+  }
   const comparison = 'Slow hand.'
   cases.push(caseFor('control', 'control', comparison, { speed: 20, accuracy: 100 },
     { surface: 'trusted', fast: false }))

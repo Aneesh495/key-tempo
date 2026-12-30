@@ -41,6 +41,7 @@ export function verify(bundle, expectedRevision) {
   ok(rows.length === specs.length)
   const seen = new Set()
   const limits = []
+  const keyboard = []
   const records = rows.map((line, i) => {
     const spec = specs[i]
     const row = JSON.parse(line)
@@ -51,13 +52,18 @@ export function verify(bundle, expectedRevision) {
       ok(score.exact && score.accepted === score.target)
       limits.push(row.events.map(event => [event.pair.key.key, event.pair.key.code, event.pair.edit.value]))
     }
-    if (spec.category === 'paced') {
+    if (spec.category === 'keyboard-limit') {
+      keyboard.push(row.events.map(event => [event.pair.key.code, event.pair.edit.value]))
+    }
+    if (spec.category === 'paced' || spec.surface === 'trusted') {
       ok(score.exact && score.accepted === score.target && score.wpm > 0)
     }
     return { spec, row, score }
   })
   ok(limits.length === 5)
   for (const run of limits.slice(1)) deepStrictEqual(run, limits[0])
+  ok(keyboard.length === 5)
+  for (const run of keyboard.slice(1)) deepStrictEqual(run, keyboard[0])
   checkProbes(JSON.parse(data['safety.json']))
   ok(meta.intervals.length === 1080)
   let last = meta.batchStart

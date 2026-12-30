@@ -6,7 +6,7 @@ const graphemes = text => [...segmenter.segment(text)].map(item => item.segment)
 
 export function replay(spec, row) {
   const { result, iteration, events } = row
-  const optional = spec.surface === 'appkit' ? ['clock'] : spec.surface === 'trusted' ? ['schedule', 'origin'] : []
+  const optional = spec.surface === 'appkit' ? ['clock'] : spec.surface === 'trusted' ? ['schedule', 'origin', 'setupMs'] : []
   if (spec.focusAfter) optional.push('stopReceipts')
   deepStrictEqual(Object.keys(row).sort(), ['id', 'iteration', 'result', 'events', 'value', ...optional].sort())
   const target = graphemes(spec.text)
@@ -27,7 +27,10 @@ export function replay(spec, row) {
     }
   }
   ok(result.start >= 0 && result.end >= events.at(-1).pair.edit.time)
-  if (trusted) ok(row.schedule.length === events.length && row.origin === result.start)
+  if (trusted) {
+    ok(row.schedule.length === events.length && row.origin === result.start)
+    ok(row.setupMs > 0 && row.setupMs < 2000)
+  }
   else verifyIntent(spec, events, target)
   checkSchedule(spec, row)
   let lower, upper

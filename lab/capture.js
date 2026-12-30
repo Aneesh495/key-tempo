@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { stroke } from '../web/core/layout.js'
 import { Session } from '../web/core/run.js'
 import { NativeEditor } from './native.js'
 
@@ -29,6 +30,7 @@ async function native(spec) {
 }
 
 async function control(page, spec) {
+  const started = performance.now()
   const origin = await page.evaluate(async spec => {
     const { startControl } = await import('/bench.js')
     window.control = startControl(spec)
@@ -38,10 +40,15 @@ async function control(page, spec) {
   const start = performance.now()
   const schedule = []
   for (const [i, key] of [...spec.text].entries()) {
-    const due = start + (i + 1) * interval
-    while (performance.now() < due) await delay(due - performance.now())
+    const due = spec.fast ? (i ? start + schedule[i - 1].returned : start) : start + (i + 1) * interval
+    let remaining = due - performance.now()
+    while (remaining > 0) {
+      await delay(remaining)
+      remaining = due - performance.now()
+    }
     const sent = performance.now()
-    const chord = /^[A-Z]$/.test(key) ? 'Shift+Key' + key : key === ' ' ? 'Space' : key
+    const physical = stroke(key, 'qwerty')
+    const chord = (physical.shift ? 'Shift+' : '') + physical.code
     await page.keyboard.press(chord)
     schedule.push({ due: due - start, sent: sent - start, returned: performance.now() - start })
   }
@@ -51,7 +58,7 @@ async function control(page, spec) {
     return row
   })
   for (const row of result.events) delete row.action
-  return { ...result, schedule, origin }
+  return { ...result, schedule, origin, setupMs: start - started }
 }
 
 export async function capture(page, spec) {

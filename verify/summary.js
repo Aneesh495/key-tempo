@@ -54,6 +54,15 @@ export function group(records) {
   }
 }
 
+function keyboardGroup(records) {
+  const samples = records.flatMap(({ row }) => row.schedule)
+  return {
+    ...group(records), p95DriftMs: percentile(samples.map(item => item.sent - item.due), 0.95),
+    p95RoundTripMs: percentile(samples.map(item => item.returned - item.sent), 0.95),
+    trials: records.map(({ row }) => ({ id: row.id, correct: row.result.correct, wpm: row.result.wpm }))
+  }
+}
+
 export function summarize(records, wallMs) {
   const subset = records.filter(({ spec }) => spec.fast && spec.surface === 'dom' && spec.category !== 'limit')
   const groups = {}
@@ -65,8 +74,10 @@ export function summarize(records, wallMs) {
   const generated = group(subset)
   const challenge = records.find(({ spec }) => spec.id === 'held-out')
   const paced = {}
+  const keyboard = {}
   for (const speed of [600, 900, 1200]) {
     paced[speed] = group(records.filter(({ spec }) => spec.category === 'paced' && spec.options.speed === speed))
+    keyboard[speed] = keyboardGroup(records.filter(({ spec }) => spec.category === 'keyboard' && spec.options.speed === speed))
   }
   return {
     count: records.length, generated, wallMs,
@@ -80,7 +91,8 @@ export function summarize(records, wallMs) {
       stopReceipt: challenge.row.stopReceipts[0],
       stoppedAfter: challenge.row.result.end - challenge.row.events.at(-1).pair.edit.time
     },
-    paced, limit: group(records.filter(({ spec }) => spec.category === 'limit')),
+    paced, keyboard, keyboardLimit: keyboardGroup(records.filter(({ spec }) => spec.category === 'keyboard-limit')),
+    limit: group(records.filter(({ spec }) => spec.category === 'limit')),
     repetitions: records.filter(({ spec }) => spec.category === 'limit').map(({ row }) => ({
       id: row.id, elapsed: row.result.elapsed, accepted: row.result.accepted, wpm: row.result.wpm
     })),
