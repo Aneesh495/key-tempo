@@ -16,11 +16,12 @@ export function deadlines(actions, settings) {
 }
 
 export async function waitUntil(due, signal) {
-  while (performance.now() < due) {
+  for (;;) {
     signal.throwIfAborted()
-    await new Promise(resolve => setTimeout(resolve, Math.min(25, due - performance.now())))
+    const remaining = due - performance.now()
+    if (remaining <= 0) return
+    await new Promise(resolve => setTimeout(resolve, Math.min(25, remaining)))
   }
-  signal.throwIfAborted()
 }
 
 export function checkClock(last, now, due) {
