@@ -1,0 +1,18 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { capture } from '../lab/capture.js'
+import { browserLab } from '../lab/browser.js'
+import { workload } from '../lab/workload.js'
+
+test('capture stops at the held-out focus transition and observes trusted key events', async () => {
+  const cases = workload(false)
+  await browserLab(async page => {
+    const challenge = await capture(page, cases.find(spec => spec.id === 'held-out'))
+    assert.equal(challenge.result.status, 'focus_lost')
+    assert.equal(challenge.result.received, 23)
+    const spec = cases.find(row => row.id === 'control')
+    const control = await capture(page, { ...spec, options: { ...spec.options, speed: 1200 } })
+    assert.equal(control.result.exact, true)
+    assert.ok(control.events.every(({ pair }) => pair.key.trusted && pair.edit.trusted))
+  })
+})
