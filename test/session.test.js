@@ -21,6 +21,21 @@ test('the first missing receipt blocks all subsequent actions', async () => {
   assert.equal(result.sent, 1)
 })
 
+test('cancel interrupts a receiver that never replies', async () => {
+  const session = new Session('abc', {}, { fast: true })
+  let closed = false
+  const result = await session.play({
+    send() {
+      queueMicrotask(() => session.stop('cancelled'))
+      return new Promise(() => {})
+    },
+    close() { closed = true }
+  })
+  assert.equal(result.status, 'cancelled')
+  assert.equal(result.received, 0)
+  assert.equal(closed, true)
+})
+
 test('even fast mode accounts for actual backpressure', async () => {
   const session = new Session('abc', { accuracy: 100 }, { fast: true })
   const surface = new MemoryEditor(session.ledger.iteration)

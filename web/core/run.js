@@ -4,6 +4,18 @@ import { config } from './config.js'
 import { plan } from './plan.js'
 import { deadlines, checkClock, waitUntil } from './pacing.js'
 
+function withTimeout(pending, signal) {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    const timeout = setTimeout(() => reject(new LabError('missing_receipt')), 2000)
+    signal.addEventListener('abort', abort, { once: true })
+    Promise.resolve(pending).then(resolve, reject).finally(() => {
+      clearTimeout(timeout)
+      signal.removeEventListener('abort', abort)
+    })
+  })
+}
+
 export class Session {
   constructor(prompt, options, { changes = [], human = false, fast = false, record = null } = {}) {
     this.settings = config(options)
@@ -54,7 +66,8 @@ export class Session {
         const sent = performance.now()
         checkClock(this.ledger.last, sent, due)
         this.sent++
-        const pair = await surface.send(action, signal)
+        const delivery = surface.send(action, signal)
+        const pair = delivery instanceof Promise ? await withTimeout(delivery, signal) : delivery
         signal.throwIfAborted()
         this.accept(pair, due, sent)
         update(this)
