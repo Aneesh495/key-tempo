@@ -7,6 +7,24 @@ function wilson(success, count) {
   return [Math.max(0, center - delta), Math.min(1, center + delta)]
 }
 
+function bootstrap(records) {
+  let seed = 12387
+  const estimates = []
+  for (let trial = 0; trial < 1000; trial++) {
+    let correct = 0
+    let target = 0
+    for (let i = 0; i < records.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      const sample = records[Math.floor(seed / 4294967296 * records.length)].score
+      correct += sample.correct
+      target += sample.target
+    }
+    estimates.push(correct / target)
+  }
+  estimates.sort((a, b) => a - b)
+  return [estimates[24], estimates[974]]
+}
+
 function percentile(samples, fraction) {
   return samples.sort((a, b) => a - b)[Math.ceil(samples.length * fraction) - 1]
 }
@@ -29,7 +47,7 @@ export function group(records) {
     passages: records.length, exact, exactInterval95: wilson(exact, records.length),
     target: sum('target'), accepted, correct, mistakes: sum('mistakes'), erased: sum('erased'),
     firstAccuracy: sum('first') / sum('initial'), correctedAccuracy: correct / sum('target'),
-    correctedInterval95: wilson(correct, sum('target')),
+    correctedInterval95: bootstrap(records),
     elapsed, rawWpm: 12000 * accepted / elapsed, wpm: 12000 * correct / elapsed,
     p95DelayMs: percentile(latency, 0.95), p95DriftMs: percentile(drift, 0.95)
   }
@@ -43,14 +61,15 @@ export function summarize(records, wallMs) {
     groups[key] ??= []
     groups[key].push(row)
   }
+  const generated = group(subset)
   const challenge = records.find(({ spec }) => spec.id === 'held-out')
   const paced = {}
   for (const speed of [600, 900, 1200]) {
     paced[speed] = group(records.filter(({ spec }) => spec.category === 'paced' && spec.options.speed === speed))
   }
   return {
-    count: records.length, generated: group(subset), wallMs,
-    sustainedWpm: 12000 * group(subset).correct / wallMs,
+    count: records.length, generated, wallMs,
+    sustainedWpm: 12000 * generated.correct / wallMs,
     categories: Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key, group(rows)])),
     policies: Object.fromEntries(['immediate', 'word', 'none'].map(policy =>
       [policy, group(subset.filter(({ spec }) => spec.options.correction === policy))])),
