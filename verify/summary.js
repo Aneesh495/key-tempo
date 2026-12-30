@@ -32,6 +32,7 @@ function percentile(samples, fraction) {
 export function group(records) {
   const sum = key => records.reduce((total, row) => total + row.score[key], 0)
   const elapsed = sum('elapsed')
+  if (elapsed <= 0) throw Error('unmeasurable_group')
   const correct = sum('correct')
   const accepted = sum('accepted')
   const exact = sum('exact')
@@ -44,7 +45,7 @@ export function group(records) {
     }
   }
   return {
-    passages: records.length, exact, exactInterval95: wilson(exact, records.length),
+    passages: records.length, belowResolution: sum('belowResolution'), exact, exactInterval95: wilson(exact, records.length),
     target: sum('target'), accepted, correct, mistakes: sum('mistakes'), erased: sum('erased'),
     firstAccuracy: sum('first') / sum('initial'), correctedAccuracy: correct / sum('target'),
     correctedInterval95: bootstrap(records),

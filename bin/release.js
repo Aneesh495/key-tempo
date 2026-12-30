@@ -65,6 +65,8 @@ function stage() {
       ' received insertions. First-pass accuracy was ' + rate(summary.generated.firstAccuracy * 100) +
       '%. Corrected accuracy was ' + rate(summary.generated.correctedAccuracy * 100) + '%.',
     '',
+    'The generated set had ' + summary.generated.belowResolution + ' passages below the browser clock resolution. Individual rates for those passages are unmeasured.',
+    '',
     'The unpaced synthetic stress test sustained ' + rate(summary.sustainedWpm) + ' accepted WPM across the full generated batch, including verification and browser overhead.',
     '',
     '| Requested WPM | Accepted WPM | p95 lateness (ms) | Correct graphemes |',

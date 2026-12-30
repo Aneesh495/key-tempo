@@ -62,7 +62,8 @@ export class Ledger {
     const correct = this.cells.filter((cell, i) => cell === this.target[i]).length
     const rate = elapsed > 0 ? 12000 / elapsed : 0
     return {
-      elapsed, firstAccuracy: this.initial ? this.firstPass / this.initial : 0,
+      elapsed, belowResolution: this.events.length > 0 && elapsed === 0,
+      firstAccuracy: this.initial ? this.firstPass / this.initial : 0,
       accuracy: correct / Math.max(this.target.length, this.cells.length),
       accepted: this.accepted, erased: this.erased, mistakes: this.mistakes,
       correct, exact: correct === this.target.length && this.cells.length === correct,

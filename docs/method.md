@@ -10,7 +10,7 @@ The receiver clock starts before the first key. Elapsed time ends at the last ac
 
 Raw WPM counts received insertions, including mistakes and repairs. Accepted WPM counts surviving graphemes at the correct positions. Both use five graphemes per word. First-pass accuracy uses first attempts only. Corrected accuracy divides surviving matches by prompt length, or by the longer buffer if the user typed beyond the prompt. Exact match requires an identical full string.
 
-The p95 is the nearest-rank 95th percentile across event samples. Drift measures sender lateness relative to deadlines. Receipt delay measures sender-to-edit latency. The unpaced stress test has no target spacing. Its drift measures the time to the next send after the preceding receipt. Sustained throughput includes browser calls, verification and inter-passage gaps. Pooled rates include only active passage time.
+The p95 is the nearest-rank 95th percentile across event samples. Drift measures sender lateness relative to deadlines. Receipt delay measures sender-to-edit latency. The unpaced stress test has no target spacing. Its drift measures the time to the next send after the preceding receipt. Sustained throughput includes browser calls, verification and inter-passage gaps. Pooled rates include only active passage time. When the first and last readings coincide in an unpaced run, the passage is flagged belowResolution. Its individual WPM fields are zero placeholders. The pooled rate uses all receipts and the actual sum of durations. A zero-duration group fails verification.
 
 ## Interpreting results
 

@@ -66,11 +66,11 @@ export function replay(spec, row) {
   ok(row.value === value)
   const correct = buffer.reduce((n, cell, i) => n + Number(cell === target[i]), 0)
   const elapsed = events.at(-1).pair.edit.time - result.start
-  ok(elapsed > 0)
-  const scale = 12000 / elapsed
+  ok(elapsed > 0 || (spec.fast && elapsed === 0))
+  const scale = elapsed > 0 ? 12000 / elapsed : 0
   deepStrictEqual(result, {
     status: spec.focusAfter ? 'focus_lost' : 'complete', start: result.start, end: result.end,
-    elapsed, accepted, mistakes, erased, correct, firstAccuracy: first / initial,
+    elapsed, belowResolution: elapsed === 0, accepted, mistakes, erased, correct, firstAccuracy: first / initial,
     accuracy: correct / Math.max(buffer.length, target.length), exact: value === spec.text,
     rawWpm: accepted * scale, wpm: correct * scale, sent: events.length, received: events.length
   })

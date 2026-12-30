@@ -21,6 +21,17 @@ test('corrected speed uses the remaining aligned graphemes', () => {
   assert.equal(JSON.stringify(ledger.events).includes('é'), false)
 })
 
+test('a zero-duration burst preserves receipts without inventing a rate', () => {
+  const ledger = new Ledger('a', 19, 'id')
+  const base = { iteration: 'id', index: 0, time: 19 }
+  ledger.receive({ ...base, key: 'a' }, { ...base, type: 'insertText', data: 'a', value: 'a' })
+  const result = ledger.score()
+  assert.equal(result.exact, true)
+  assert.equal(result.belowResolution, true)
+  assert.equal(result.wpm, 0)
+  assert.equal(result.rawWpm, 0)
+})
+
 test('human retries cannot turn a first-pass error into a hit', () => {
   const ledger = new Ledger('a', 0, 'id')
   for (const [index, key] of ['b', 'Backspace', 'a'].entries()) {
