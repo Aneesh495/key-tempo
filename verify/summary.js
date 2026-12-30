@@ -76,6 +76,7 @@ export function summarize(records, wallMs) {
     challenge: {
       ...challenge.row.result, value: challenge.row.value,
       finalReceipt: challenge.row.events.at(-1).pair.edit,
+      stopReceipt: challenge.row.stopReceipts[0],
       stoppedAfter: challenge.row.result.end - challenge.row.events.at(-1).pair.edit.time
     },
     paced, limit: group(records.filter(({ spec }) => spec.category === 'limit')),

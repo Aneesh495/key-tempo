@@ -7,6 +7,7 @@ const faults = {
   stale_iteration: row => { row.events[0].pair.key.iteration = '00000000-0000-0000-0000-000000000000' },
   fake_delay: row => { row.events[0].timing.due += 1 },
   fabricated_wpm: row => { row.result.wpm *= 2 },
+  missing_stop: row => { row.stopReceipts = [] },
   false_success: row => { row.result.exact = true; row.result.status = 'complete' },
   swapped_receipts: row => { row.events.reverse() },
   missing_modifier: row => { row.events[0].pair.key.shift = false },

@@ -7,13 +7,19 @@ const graphemes = text => [...segmenter.segment(text)].map(item => item.segment)
 export function replay(spec, row) {
   const { result, iteration, events } = row
   const optional = spec.surface === 'appkit' ? ['clock'] : spec.surface === 'trusted' ? ['schedule', 'origin'] : []
+  if (spec.focusAfter) optional.push('stopReceipts')
   deepStrictEqual(Object.keys(row).sort(), ['id', 'iteration', 'result', 'events', 'value', ...optional].sort())
   const target = graphemes(spec.text)
   const trusted = spec.surface === 'trusted'
   ok(row.id === spec.id && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(iteration))
   ok(events.length > 0 && events.length <= 1536)
   ok(result.status === (spec.focusAfter ? 'focus_lost' : 'complete'))
-  ok(!spec.focusAfter || events.length === spec.focusAfter)
+  if (spec.focusAfter) {
+    ok(events.length === spec.focusAfter && row.stopReceipts.length === 1)
+    const receipt = row.stopReceipts[0]
+    ok(receipt.type === 'blur' && receipt.trusted && receipt.count === events.length)
+    ok(receipt.time >= result.end && receipt.time - result.end <= 2000)
+  }
   ok(result.start >= 0 && result.end >= events.at(-1).pair.edit.time)
   if (trusted) ok(row.schedule.length === events.length && row.origin === result.start)
   else verifyIntent(spec, events, target)
