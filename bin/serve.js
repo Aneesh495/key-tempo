@@ -1,0 +1,23 @@
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+
+const root = new URL('../web/', import.meta.url)
+const server = createServer(async (req, res) => {
+  const path = req.url === '/' ? '/index.html' : req.url
+  if (req.method !== 'GET' || !/^\/(?:[a-z]+\/)*[a-z]+\.(?:html|css|js)$/.test(path)) {
+    res.writeHead(404).end()
+    return
+  }
+  const type = { html: 'text/html', css: 'text/css', js: 'text/javascript' }[path.split('.').pop()]
+  try {
+    const body = await readFile(new URL(path.slice(1), root))
+    res.writeHead(200, {
+      'Content-Type': type + '; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'self'; connect-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+    }).end(body)
+  } catch {
+    res.writeHead(404).end()
+  }
+})
+server.listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))
