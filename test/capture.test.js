@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capture } from '../lab/capture.js'
 import { browserLab } from '../lab/browser.js'
+import { replay } from '../verify/replay.js'
 import { workload } from '../lab/workload.js'
 
 test('capture stops at the held-out focus transition and observes trusted key events', async () => {
@@ -11,7 +12,9 @@ test('capture stops at the held-out focus transition and observes trusted key ev
     assert.equal(challenge.result.status, 'focus_lost')
     assert.equal(challenge.result.received, 23)
     const spec = cases.find(row => row.id === 'control')
-    const control = await capture(page, { ...spec, options: { ...spec.options, speed: 1200 } })
+    const accelerated = { ...spec, options: { ...spec.options, speed: 1200 } }
+    const control = await capture(page, accelerated)
+    replay(accelerated, control)
     assert.equal(control.result.exact, true)
     assert.ok(control.events.every(({ pair }) => pair.key.trusted && pair.edit.trusted))
   })

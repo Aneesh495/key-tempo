@@ -34,7 +34,8 @@ async function control(page, spec) {
     const due = start + (i + 1) * interval
     while (performance.now() < due) await delay(due - performance.now())
     const sent = performance.now()
-    await page.keyboard.press(key === ' ' ? 'Space' : key)
+    const chord = /^[A-Z]$/.test(key) ? 'Shift+Key' + key : key === ' ' ? 'Space' : key
+    await page.keyboard.press(chord)
     schedule.push({ due: due - start, sent: sent - start, returned: performance.now() - start })
   }
   const result = await page.evaluate(() => {
