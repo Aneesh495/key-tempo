@@ -1,3 +1,4 @@
+import { fromPosition } from './core/layout.js'
 import { Observer } from './core/observer.js'
 import { requireThat, split, LabError } from './core/text.js'
 
@@ -16,6 +17,11 @@ export class Editor {
     for (const name of ['paste', 'drop', 'cut']) {
       this.listen(name, () => { throw new LabError('blocked_transfer') })
     }
+    this.listen('keyup', event => {
+      if (this.human && !this.virtual && this.logger.key && event.key !== 'Shift' && event.key !== 'Alt') {
+        this.stop('missing_receipt')
+      }
+    })
     this.listen('blur', () => this.stop('focus_lost'))
     this.listen('compositionstart', event => {
       requireThat(!event.isTrusted && !this.human, 'unsupported_input')
@@ -57,7 +63,14 @@ export class Editor {
     requireThat(!event.ctrlKey && !event.metaKey && !event.isComposing, 'unsupported_input')
     if (event.key === 'Shift' || event.key === 'Alt') return
     requireThat(event.isTrusted === (this.human && !this.virtual) && !event.repeat, 'unexpected_key')
-    requireThat(event.key === 'Backspace' || (split(event.key).length === 1 && (!event.altKey || !this.human)), 'unsupported_input')
+    if (this.human && !this.virtual && !['qwerty', 'touch'].includes(this.session.settings.layout)) {
+      event.preventDefault()
+      const key = fromPosition(event.code, event.shiftKey, event.altKey, this.session.settings.layout)
+      requireThat(key, 'unsupported_input')
+      this.tap(key, event)
+      return
+    }
+    requireThat(event.key === 'Backspace' || (split(event.key).length === 1 && (!event.altKey || !this.human || this.virtual)), 'unsupported_input')
     const kind = event.key === 'Backspace' ? 'erase' : event.code === 'Touch' ? 'touch' :
       event.code === 'Unidentified' ? 'composition' : 'key'
     this.logger.onKey({
@@ -91,10 +104,11 @@ export class Editor {
     }
   }
 
-  tap(key) {
+  tap(key, physical = null) {
     this.virtual = true
     try {
-      const pair = this.send({ key, code: key === 'Backspace' ? key : 'Touch', shift: false })
+      const pair = this.send({ key, code: physical?.code ?? (key === 'Backspace' ? key : 'Touch'),
+        shift: physical?.shiftKey ?? false, mirror: physical?.altKey ?? false })
       this.session.sent++
       this.session.accept(pair, pair.key.time, pair.key.time)
       this.update(this.session)

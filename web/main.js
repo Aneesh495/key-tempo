@@ -63,7 +63,7 @@ function choose() {
 
 function show(session) {
   if (current !== session) return
-  const { ledger, settings } = session
+  const { ledger } = session
   const result = session.result()
   get('wpm').textContent = result.wpm.toFixed(1)
   get('raw').textContent = result.rawWpm.toFixed(1)
@@ -127,6 +127,9 @@ async function start(human) {
     const surface = new Editor(editor, session, show)
     running = surface
     if (human && options.layout === 'touch') touchKeys(cells, surface)
+    if (human && ['left', 'right'].includes(options.layout)) {
+      get('hint').textContent = 'Hold Alt to mirror the opposite half of the keyboard.'
+    }
     show(session)
     if (!human) {
       await session.play(surface, show)

@@ -9,7 +9,7 @@ function draw() {
   const kind = metric.value
   const unit = kind === 'speed' ? 'WPM' : 'ms'
   const values = rows.map(row => row[kind])
-  const max = Math.max(1, ...values)
+  const max = Math.max(2, ...values)
   const x = i => 52 + 692 * i / Math.max(1, rows.length - 1)
   const y = value => 154 - 134 * value / max
   ctx.clearRect(0, 0, plot.width, plot.height)

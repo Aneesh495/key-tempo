@@ -38,6 +38,16 @@ function buildMap(rows) {
 
 const maps = { qwerty: buildMap(qwerty), dvorak: buildMap(dvorak) }
 
+export function fromPosition(code, shift, mirror, layout) {
+  if (code === 'Space') return ' '
+  if (code === 'Backspace') return code
+  for (const key of (maps[layout] ?? maps.qwerty).keys()) {
+    const spec = stroke(key, layout)
+    if (spec.code === code && spec.shift === shift && Boolean(spec.mirror) === mirror) return key
+  }
+  return null
+}
+
 export function stroke(key, layout) {
   if (key === 'Backspace') return { key, layout, code: key, shift: false, kind: 'erase' }
   if (layout === 'touch') return { key, layout, code: 'Touch', shift: false, kind: 'touch' }

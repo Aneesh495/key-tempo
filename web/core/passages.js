@@ -12,7 +12,7 @@ export function random(seed) {
 
 const fragments = {
   english: [
-    ['Paper boats', 'The old mill', 'A silver kite', 'Two small birds'],
+    ['Paper boats', 'Two old sails', 'Silver kites', 'Two small birds'],
     ['drift past', 'turn toward', 'wait beside', 'circle'],
     ['a quiet dock.', 'the red gate!', 'a sleepy town.', 'the hill?']
   ],
