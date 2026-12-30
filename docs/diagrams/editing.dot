@@ -1,0 +1,13 @@
+digraph editing {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.18, nodesep=0.26, ranksep=0.42, label="Browser event order", labelloc=t, fontsize=18, fontname="Helvetica", fontcolor="#152f32"]
+  node [shape=box, style="rounded,filled", fillcolor="#f5f3ec", color="#637f77", fontname="Helvetica", fontsize=12, fontcolor="#152f32", margin="0.14,0.1"]
+  edge [color="#b14424", arrowsize=0.65, fontname="Helvetica", fontsize=10, fontcolor="#8b351b"]
+  down [label="keydown"]
+  guard [label="Focus and range check"]
+  before [label="beforeinput"]
+  replace [label="Textarea update"]
+  obs [label="input observer"]
+  pair [label="Paired receipt"]
+  down -> guard -> before -> replace -> obs -> pair
+  down -> pair [label="key index"]
+}

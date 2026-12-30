@@ -1,0 +1,13 @@
+digraph native {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.18, nodesep=0.26, ranksep=0.42, label="AppKit receipt path", labelloc=t, fontsize=18, fontname="Helvetica", fontcolor="#152f32"]
+  node [shape=box, style="rounded,filled", fillcolor="#f5f3ec", color="#637f77", fontname="Helvetica", fontsize=12, fontcolor="#152f32", margin="0.14,0.1"]
+  edge [color="#b14424", arrowsize=0.65, fontname="Helvetica", fontsize=10, fontcolor="#8b351b"]
+  sender [label="Node scheduler"]
+  pipe [label="JSON line"]
+  view [label="NSTextView.keyDown"]
+  storage [label="NSTextStorage delegate"]
+  clock [label="Clock alignment"]
+  sender -> pipe -> view -> storage -> clock
+  view -> clock [label="key receipt"]
+  clock -> sender [label="paired reply",constraint=false]
+}

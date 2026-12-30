@@ -1,0 +1,15 @@
+digraph layout {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.18, nodesep=0.26, ranksep=0.42, label="Layout selection", labelloc=t, fontsize=18, fontname="Helvetica", fontcolor="#152f32"]
+  node [shape=box, style="rounded,filled", fillcolor="#f5f3ec", color="#637f77", fontname="Helvetica", fontsize=12, fontcolor="#152f32", margin="0.14,0.1"]
+  edge [color="#b14424", arrowsize=0.65, fontname="Helvetica", fontsize=10, fontcolor="#8b351b"]
+  cell [label="Grapheme"]
+  key [label="Printable ASCII"]
+  compose [label="Unicode composition"]
+  touch [label="Touch action"]
+  code [label="Physical code"]
+  hand [label="Mirror chord"]
+  cell -> key -> code
+  cell -> compose
+  cell -> touch
+  code -> hand [label="one hand"]
+}
