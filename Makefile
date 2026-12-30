@@ -22,4 +22,4 @@ verify:
 	node bin/tempo.js verify
 
 release:
-	node bin/release.js
+	node bin/release.js stage $(STAGE)

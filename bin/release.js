@@ -1,0 +1,119 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync, statSync, copyFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { strict as assert } from 'node:assert'
+import { revision, sha } from '../verify/source.js'
+import { verify, readBundle } from '../verify/bundle.js'
+import { negative } from '../verify/negative.js'
+
+const repo = 'Aneesh495/key-tempo'
+const tag = 'v' + JSON.parse(readFileSync('package.json')).version
+const revisionId = revision()
+const folder = resolve(process.argv[3] ?? '../stage')
+const asset = name => resolve(folder, name)
+const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim()
+const remote = path => execFileSync('gh', ['api', 'repos/' + repo + '/' + path], { encoding: 'utf8' })
+const exec = (file, args) => execFileSync(file, args, { stdio: 'inherit', timeout: 150000 })
+const files = ['key-tempo.tar.gz', 'linux-evidence.tar.gz', 'macos-evidence.tar.gz',
+  'key-tempo-macos-arm64.tar.gz', 'release-notes.md', 'negative-controls.json']
+
+function checkSource() {
+  assert.match(tag, /^v\d+\.\d+\.\d+-rc\.\d+$/)
+  assert.equal(git(['remote', 'get-url', 'origin']), 'https://github.com/' + repo + '.git')
+  const info = JSON.parse(remote(''))
+  assert.equal(info.full_name, repo)
+  assert.equal(info.visibility, 'public')
+  assert.equal(JSON.parse(remote('commits/main')).sha, revisionId)
+  assert.equal(JSON.parse(remote('commits/' + tag)).sha, revisionId)
+  assert.equal(git(['rev-parse', tag + '^{commit}']), revisionId)
+}
+
+function stage() {
+  assert.equal(process.platform, 'darwin')
+  assert.equal(process.arch, 'arm64')
+  const path = 'evidence/' + revisionId
+  const bundle = readBundle(path)
+  const summary = verify(bundle, revisionId)
+  assert.equal(JSON.parse(bundle.data['meta.json']).native, true)
+  const rejections = negative(bundle, revisionId)
+  assert.equal(rejections.length, 12)
+  mkdirSync(folder, { recursive: true, mode: 0o700 })
+  const temp = asset('mac-build')
+  mkdirSync(temp)
+  exec('git', ['archive', '--format=tar', '--prefix=key-tempo/', '-o', asset('source.tar'), revisionId])
+  exec('tar', ['-xf', asset('source.tar'), '-C', temp])
+  mkdirSync(resolve(temp, 'key-tempo/.build'))
+  copyFileSync('.build/desk', resolve(temp, 'key-tempo/.build/desk'))
+  exec('tar', ['-czf', asset('key-tempo-macos-arm64.tar.gz'), '-C', temp, 'key-tempo'])
+  exec('tar', ['-czf', asset('macos-evidence.tar.gz'), '-C', 'evidence', revisionId])
+  writeFileSync(asset('negative-controls.json'), JSON.stringify(rejections, null, 2))
+  const rate = n => n.toFixed(2)
+  const challenge = summary.challenge
+  const notes = [
+    '# Key Tempo ' + tag,
+    '',
+    'Source revision `' + revisionId + '`.',
+    '',
+    'The portable archive runs with Node 24.21.0. The macOS arm64 archive includes the AppKit bridge built on Apple M2. Run `make start` for the browser or `node bin/tempo.js native` for the native demo.',
+    '',
+    '## macOS evidence',
+    '',
+    'The verifier replayed ' + summary.count + ' cases. The generated set contained ' + summary.generated.passages +
+      ' passages, ' + summary.generated.exact + ' exact matches and ' + summary.generated.accepted +
+      ' received insertions. First-pass accuracy was ' + rate(summary.generated.firstAccuracy * 100) +
+      '%. Corrected accuracy was ' + rate(summary.generated.correctedAccuracy * 100) + '%.',
+    '',
+    'The unpaced synthetic stress test sustained ' + rate(summary.sustainedWpm) + ' accepted WPM across the full generated batch, including verification and browser overhead.',
+    '',
+    '| Requested WPM | Accepted WPM | p95 lateness (ms) | Correct graphemes |',
+    '| --- | --- | --- | --- |',
+    ...Object.entries(summary.paced).map(([speed, metrics]) =>
+      '| ' + speed + ' | ' + rate(metrics.wpm) + ' | ' + rate(metrics.p95DriftMs) + ' | ' + metrics.correct + ' |'),
+    '',
+    'The held-out run stopped on blur at ' + challenge.accepted + ' graphemes and ' + rate(challenge.wpm) +
+      ' accepted WPM. The final edit was receipt ' + challenge.finalReceipt.index + ' with zero-based indexing. The observed prefix was `' + challenge.value + '`.',
+    '',
+    'The slow browser control measured ' + rate(summary.control.control.wpm) + ' WPM. The bot measured ' +
+      rate(summary.control.bot.wpm) + ' WPM on the same text. Both runs were automated.',
+    '',
+    'All 12 altered bundles failed replay after their hashes were recomputed. Each evidence archive includes the full event stream, safety probes, summary and payload hashes.',
+    '',
+    '## Open gates',
+    '',
+    'A human participant, physical keyboard limits, Windows coverage and a version-specific authorized TypingClub run remain open. The project size requirement remains open. This is an owned-lab prerelease.',
+    '',
+    '## Replay',
+    '',
+    'Verify SHA256SUMS, extract the project and either evidence archive, then run `node bin/tempo.js verify /path/to/' + revisionId + '` from the project directory.'
+  ]
+  writeFileSync(asset('release-notes.md'), notes.join('\n') + '\n')
+}
+
+function manifest() {
+  const lines = files.map(name => {
+    assert.ok(statSync(asset(name)).size < 64000000)
+    return sha(readFileSync(asset(name))) + '  ' + name
+  })
+  return lines.join('\n') + '\n'
+}
+
+function check() {
+  assert.equal(readFileSync(asset('SHA256SUMS'), 'utf8'), manifest())
+  const release = JSON.parse(remote('releases/tags/' + tag))
+  assert.equal(release.draft, false)
+  assert.equal(release.prerelease, true)
+  assert.equal(release.tag_name, tag)
+  assert.deepEqual(release.assets.map(item => item.name).sort(), [...files, 'SHA256SUMS'].sort())
+  for (const item of release.assets) {
+    assert.equal(item.digest, 'sha256:' + sha(readFileSync(asset(item.name))))
+  }
+  console.log(JSON.stringify({ revision: revisionId, release: release.html_url, assets: release.assets.length }))
+}
+
+checkSource()
+switch (process.argv[2]) {
+  case 'stage': stage(); break
+  case 'manifest': writeFileSync(asset('SHA256SUMS'), manifest()); break
+  case 'verify': check(); break
+  default: throw Error('Expected stage, manifest or verify')
+}
