@@ -1,4 +1,5 @@
 import { random } from '../web/core/passages.js'
+import { studyText } from '../web/core/study.js'
 import { config } from '../web/core/config.js'
 
 const categories = {
@@ -57,7 +58,7 @@ export function workload(native) {
     cases.push(caseFor('keyboard-limit-' + i, 'keyboard-limit', 'A salt breeze lifts the flag. '.repeat(4),
       { speed: 1200, accuracy: 100 }, { surface: 'trusted', fast: true }))
   }
-  const comparison = 'Slow hand.'
+  const comparison = studyText
   cases.push(caseFor('control', 'control', comparison, { speed: 20, accuracy: 100 },
     { surface: 'trusted', fast: false }))
   cases.push(caseFor('bot', 'control', comparison, { speed: 600, accuracy: 100 }, { fast: false }))

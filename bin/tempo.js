@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from 'node:fs'
+import { verifyStudy } from '../verify/study.js'
 import { Session } from '../web/core/run.js'
 import { MemoryEditor } from '../web/core/memory.js'
 import { LabError, requireThat } from '../web/core/text.js'
@@ -49,6 +51,10 @@ async function main([command, arg, extra]) {
       const visible = command === 'native' && arg === '--window'
       requireThat(!arg || visible || arg === '--stdin', 'invalid_command')
       return demo(command === 'demo' ? 'memory' : 'appkit', arg === '--stdin' ? await input() : null, visible)
+    case 'verify-study':
+      requireThat(arg && statSync(arg).size <= 512000, 'invalid_study')
+      console.log(JSON.stringify(verifyStudy(JSON.parse(readFileSync(arg, 'utf8')))))
+      return
     case 'rights':
       requireThat(!arg, 'invalid_command')
       console.log(JSON.stringify(report()))

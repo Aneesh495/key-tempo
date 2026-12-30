@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slow comparison | Key Tempo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Key Tempo</a>
+    <span class="local">Local practice</span>
+    <button id="reset">Clear session</button>
+  </header>
+  <main class="comparison">
+    <section>
+      <h1>Slow comparison</h1>
+      <p>Type the phrase slowly, about one key every 600 ms. Use Backspace to fix errors. Then run the bot on the same phrase.</p>
+      <p>The optional download records timing, matches and corrections. It omits typed letters and names.</p>
+      <p id="prompt"></p>
+      <textarea readonly id="editor" aria-label="Practice editor" spellcheck="false" autocomplete="off"
+        autocapitalize="off" autocorrect="off"></textarea>
+      <div class="actions">
+        <button class="primary" id="practice">Start practice</button>
+        <button id="bot" disabled>Run bot</button>
+        <button id="save" disabled>Download study</button>
+        <output id="score" role="status">Ready</output>
+      </div>
+      <table>
+        <thead><tr><th>Run</th><th>WPM</th><th>Errors</th><th>Backspaces</th><th>Seconds</th></tr></thead>
+        <tbody id="runs"></tbody>
+      </table>
+    </section>
+  </main>
+  <script type="module" src="study.js"></script>
+</body>
+</html>
