@@ -39,13 +39,24 @@ export function verify(bundle, expectedRevision) {
   const rows = data['events.jsonl'].trimEnd().split('\n')
   ok(rows.length === specs.length)
   const seen = new Set()
+  const limits = []
   const records = rows.map((line, i) => {
     const spec = specs[i]
     const row = JSON.parse(line)
     ok(!seen.has(row.iteration))
     seen.add(row.iteration)
-    return { spec, row, score: replay(spec, row) }
+    const score = replay(spec, row)
+    if (spec.category === 'limit') {
+      ok(score.exact && score.accepted === score.target)
+      limits.push(row.events.map(event => [event.pair.key.key, event.pair.key.code, event.pair.edit.value]))
+    }
+    if (spec.category === 'paced') {
+      ok(score.exact && score.accepted === score.target && score.wpm > 0)
+    }
+    return { spec, row, score }
   })
+  ok(limits.length === 5)
+  for (const run of limits.slice(1)) deepStrictEqual(run, limits[0])
   checkProbes(JSON.parse(data['safety.json']))
   ok(meta.intervals.length === 1080)
   let last = meta.batchStart

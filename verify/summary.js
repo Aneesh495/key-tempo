@@ -80,6 +80,9 @@ export function summarize(records, wallMs) {
       stoppedAfter: challenge.row.result.end - challenge.row.events.at(-1).pair.edit.time
     },
     paced, limit: group(records.filter(({ spec }) => spec.category === 'limit')),
+    repetitions: records.filter(({ spec }) => spec.category === 'limit').map(({ row }) => ({
+      id: row.id, elapsed: row.result.elapsed, accepted: row.result.accepted, wpm: row.result.wpm
+    })),
     control: Object.fromEntries(records.filter(({ spec }) => spec.category === 'control')
       .map(({ spec, row }) => [spec.id, row.result])),
     appkit: records.some(({ spec }) => spec.surface === 'appkit')
