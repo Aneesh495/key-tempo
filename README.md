@@ -57,7 +57,7 @@ See the [release](https://github.com/Aneesh495/key-tempo/releases) for measured 
 
 The [target policy](docs/target.md) records which editions and modes remain unverified. No external accounts or published scores are used.
 
-[Walkthroughs](docs/walkthroughs.md) · [Data contracts](docs/contracts.md) · [Runbook](docs/operations.md) · [Design decisions](docs/decisions/README.md) · [Diagrams](docs/diagrams/README.md)
+[Release procedure](docs/release.md) · [Walkthroughs](docs/walkthroughs.md) · [Data contracts](docs/contracts.md) · [Runbook](docs/operations.md) · [Design decisions](docs/decisions/README.md) · [Diagrams](docs/diagrams/README.md)
 
 ## References
 
