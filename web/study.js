@@ -72,3 +72,4 @@ get('save').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+clear()

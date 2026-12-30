@@ -11,6 +11,7 @@ test('the voluntary study exports timing and match bits without recording partic
     await page.keyboard.press('Backspace')
     await page.keyboard.press('Shift+KeyS')
     await page.keyboard.type('low hand.')
+    assert.equal(await page.textContent('#score'), 'complete', 'Study did not complete after typing the control')
     await page.click('#bot')
     await page.waitForFunction(() => !document.querySelector('#save').disabled)
     const download = page.waitForEvent('download')
