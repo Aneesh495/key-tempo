@@ -41,6 +41,19 @@ const maps = { qwerty: buildMap(qwerty), dvorak: buildMap(dvorak) }
 export function stroke(key, layout) {
   if (key === 'Backspace') return { key, layout, code: key, shift: false, kind: 'erase' }
   if (key === ' ') return { key, layout, code: 'Space', shift: false, kind: 'key' }
+  if (layout === 'touch') return { key, layout, code: 'Unidentified', shift: false, kind: 'touch' }
+  if (layout === 'left' || layout === 'right') {
+    const physical = maps.qwerty.get(key)
+    if (physical) {
+      const row = codes.find(row => row.includes(physical.code))
+      const index = row.indexOf(physical.code)
+      const mirror = layout === 'left' ? index >= Math.ceil(row.length / 2) : index < Math.floor(row.length / 2)
+      return {
+        key, layout, kind: 'key', shift: physical.shift, mirror,
+        code: mirror ? row[row.length - 1 - index] : physical.code
+      }
+    }
+  }
   const spec = maps[layout]?.get(key)
   if (spec) return { key, layout, ...spec, kind: 'key' }
   return { key, layout, code: 'Unidentified', shift: false, kind: 'composition' }
