@@ -3,10 +3,15 @@
   "version": "0.1.0-rc.1",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.21.0" },
+  "engines": {
+    "node": "24.21.0"
+  },
   "scripts": {
     "start": "node bin/serve.js",
     "demo": "node bin/tempo.js demo",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
   }
 }

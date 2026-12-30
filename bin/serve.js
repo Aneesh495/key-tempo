@@ -2,7 +2,12 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 
 const root = new URL('../web/', import.meta.url)
-const server = createServer(async (req, res) => {
+export function listen(port = 4173) {
+  const server = createServer(async (req, res) => {
+  if (req.headers.host !== '127.0.0.1:' + server.address().port) {
+    res.writeHead(403).end()
+    return
+  }
   const path = req.url === '/' ? '/index.html' : req.url
   if (req.method !== 'GET' || !/^\/(?:[a-z]+\/)*[a-z]+\.(?:html|css|js)$/.test(path)) {
     res.writeHead(404).end()
@@ -20,4 +25,13 @@ const server = createServer(async (req, res) => {
     res.writeHead(404).end()
   }
 })
-server.listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))
+  return new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(port, '127.0.0.1', () => resolve(server))
+  })
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const server = await listen()
+  console.log('http://127.0.0.1:' + server.address().port)
+}
