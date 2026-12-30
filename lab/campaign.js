@@ -1,6 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, renameSync, existsSync, rmSync, statSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { arch, cpus, platform, release } from 'node:os'
+import { readdirSync } from 'node:fs'
 import { requireThat } from '../web/core/text.js'
 import { browserLab } from './browser.js'
 import { capture } from './capture.js'
@@ -11,13 +12,17 @@ import { revision, sha, source } from '../verify/source.js'
 import { hashes, verify } from '../verify/bundle.js'
 
 function storage() {
-  const local = execFileSync('du', ['-sk', '.'], { encoding: 'utf8' })
-  requireThat(Number(local.split(/\s+/)[0]) * 1024 < 4500000000, 'project_limit')
+  let bytes = 0
+  for (const item of readdirSync('.', { recursive: true, withFileTypes: true })) {
+    if (!item.isFile()) continue
+    bytes += statSync(item.parentPath + '/' + item.name).size
+    requireThat(bytes < 4500000000, 'project_limit')
+  }
   if (platform() !== 'darwin') return
   const used = execFileSync('df', ['-k', '/System/Volumes/Data'], { encoding: 'utf8' })
   const parts = used.trim().split('\n').at(-1).split(/\s+/)
-  const bytes = (Number(parts[1]) - Number(parts[3])) * 1024
-  requireThat(bytes < 399500000000, 'disk_limit')
+  const usedBytes = (Number(parts[1]) - Number(parts[3])) * 1024
+  requireThat(usedBytes < 399500000000, 'disk_limit')
 }
 
 export async function campaign() {

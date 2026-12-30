@@ -33,6 +33,7 @@ export function verify(bundle, expectedRevision) {
   ok(meta.node === '24.21.0' && meta.browser === '153.0.8010.12')
   ok(typeof meta.native === 'boolean' && meta.wallMs > 0 && meta.wallMs < 120000)
   ok(meta.native ? /^[a-f0-9]{64}$/.test(meta.nativeSha256) : meta.nativeSha256 === null)
+  ok(['darwin', 'win32', 'linux'].includes(meta.platform))
   ok(meta.native === (meta.platform === 'darwin'))
   const specs = workload(meta.native)
   ok(meta.workload === sha(JSON.stringify(specs)))
