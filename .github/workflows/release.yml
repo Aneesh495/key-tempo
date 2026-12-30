@@ -1,0 +1,43 @@
+name: Stage portable release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  portable:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Aneesh495/key-tempo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .nvmrc
+      - name: Verify draft and source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease --jq '.isDraft and .isPrerelease')" = true
+          test "$(node -p '"v" + require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node node_modules/playwright-core/cli.js install chromium --only-shell --with-deps
+      - run: make test
+      - run: make acceptance
+      - run: make verify
+      - run: node bin/tempo.js negative
+      - name: Smoke test the portable archive
+        run: |
+          git archive --format=tar.gz --prefix=key-tempo/ -o "$RUNNER_TEMP/key-tempo.tar.gz" HEAD
+          tar -xzf "$RUNNER_TEMP/key-tempo.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/key-tempo"
+          node bin/tempo.js demo
+          KEY_TEMPO_REVISION="$GITHUB_SHA" node bin/tempo.js verify "$GITHUB_WORKSPACE/evidence/$GITHUB_SHA"
+      - name: Attach portable project and Linux receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf "$RUNNER_TEMP/linux-evidence.tar.gz" -C evidence "$GITHUB_SHA"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/key-tempo.tar.gz" "$RUNNER_TEMP/linux-evidence.tar.gz"
