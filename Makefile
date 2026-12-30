@@ -10,7 +10,7 @@ start:
 	node bin/serve.js
 
 test:
-	node --test
+	node --test --test-concurrency=4
 
 native:
 	node bin/buildnative.js

@@ -18,7 +18,8 @@ export class NativeEditor {
   }
 
   async request(data, signal) {
-    const timed = AbortSignal.timeout(2000)
+    const booting = data === 'clock' && this.clock.samples.length === 0
+    const timed = AbortSignal.timeout(booting ? 10000 : 2000)
     const reply = once(this.lines, 'line', { signal: AbortSignal.any([timed, signal]) })
     this.child.stdin.write(data + '\n')
     const [line] = await reply
@@ -29,7 +30,7 @@ export class NativeEditor {
   }
 
   async ready(signal) {
-    const deadline = performance.now() + 1500
+    const deadline = performance.now() + 10000
     for (let i = 0; i < 9; i++) {
       const start = performance.now()
       const { clock, focused } = await this.request('clock', signal)

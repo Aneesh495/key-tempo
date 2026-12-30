@@ -37,7 +37,7 @@ jobs:
           node-version-file: .nvmrc
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node node_modules/playwright-core/cli.js install chromium --only-shell
-      - run: node --test
+      - run: npm test
       - run: node bin/tempo.js demo
       - run: node bin/tempo.js acceptance
       - run: node bin/tempo.js verify
