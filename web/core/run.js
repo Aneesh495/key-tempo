@@ -70,7 +70,8 @@ export class Session {
         const pair = delivery instanceof Promise ? await withTimeout(delivery, signal) : delivery
         signal.throwIfAborted()
         this.accept(pair, due, sent)
-        update(this)
+        const pending = update(this)
+        if (pending instanceof Promise) await pending
       }
     } catch (error) {
       this.stop(error instanceof LabError ? error.code : 'surface_failed')

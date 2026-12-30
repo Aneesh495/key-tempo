@@ -55,6 +55,8 @@ export function workload(native) {
       cases.push(caseFor('appkit-' + i, 'native', text, { accuracy: 90, speed: 900, layout: layouts[i] },
         { surface: 'appkit', changes, fast: false }))
     }
+    cases.push(caseFor('appkit-focus', 'native-focus', text, { accuracy: 100, speed: 600, jitter: 8 },
+      { surface: 'appkit', changes, fast: false, focusAfter: 23 }))
     cases.push(caseFor('appkit-limit', 'native', 'A salt breeze lifts the flag. '.repeat(10),
       { accuracy: 100 }, { surface: 'appkit' }))
   }

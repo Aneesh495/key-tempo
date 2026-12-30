@@ -17,8 +17,14 @@ export function replay(spec, row) {
   if (spec.focusAfter) {
     ok(events.length === spec.focusAfter && row.stopReceipts.length === 1)
     const receipt = row.stopReceipts[0]
-    ok(receipt.type === 'blur' && receipt.trusted && receipt.count === events.length)
-    ok(receipt.time >= result.end && receipt.time - result.end <= 2000)
+    ok(receipt.count === events.length)
+    if (spec.surface === 'appkit') {
+      ok(receipt.type === 'resignFirstResponder' && receipt.keys === events.length && receipt.iteration === iteration)
+      ok(receipt.start >= events.at(-1).pair.exchange.end && receipt.end <= result.end)
+    } else {
+      ok(receipt.type === 'blur' && receipt.trusted)
+      ok(receipt.time >= result.end && receipt.time - result.end <= 2000)
+    }
   }
   ok(result.start >= 0 && result.end >= events.at(-1).pair.edit.time)
   if (trusted) ok(row.schedule.length === events.length && row.origin === result.start)
@@ -35,6 +41,11 @@ export function replay(spec, row) {
     lower = Math.max(...row.clock.map(sample => sample.start - sample.native))
     upper = Math.min(...row.clock.map(sample => sample.end - sample.native))
     ok(upper >= lower && upper - lower < 200)
+    if (spec.focusAfter) {
+      const stop = row.stopReceipts[0]
+      ok(stop.time >= events.at(-1).pair.edit.nativeTime)
+      ok(stop.time + upper >= stop.start && stop.time + lower <= stop.end)
+    }
   }
   let accepted = 0, mistakes = 0, erased = 0, initial = 0, first = 0
   const buffer = []

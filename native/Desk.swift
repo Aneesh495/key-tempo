@@ -32,12 +32,21 @@ struct EditReceipt: Encodable {
     let trusted = false
 }
 
+struct StopReceipt: Encodable {
+    let type: String
+    let time: Double
+    let count: Int
+    let keys: Int
+    let iteration: String
+}
+
 struct Reply: Encodable {
     var key: KeyReceipt?
     var edit: EditReceipt?
     var error: String?
     var clock: Double?
     var focused: Bool?
+    var stop: StopReceipt?
 }
 
 func now() -> Double {
@@ -65,6 +74,17 @@ final class Desk: NSTextView, NSTextStorageDelegate {
     var running = false
     var cancelled: String?
     var requireFocus = false
+    var stopReceipt: StopReceipt?
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        if !iteration.isEmpty && stopReceipt == nil {
+            cancelled = "focus_lost"
+            stopReceipt = StopReceipt(type: "resignFirstResponder", time: now(), count: editCount,
+                                      keys: keyCount, iteration: iteration)
+        }
+        return true
+    }
 
     override func keyDown(with event: NSEvent) {
         if !running {
@@ -138,6 +158,9 @@ final class Desk: NSTextView, NSTextStorageDelegate {
 
 let app = NSApplication.shared
 let visible = CommandLine.arguments.contains("--window")
+let probe = CommandLine.arguments.contains("--focus-probe")
+let probeWindow: NSWindow? = probe ? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 680, height: 290),
+                                               styleMask: [.titled], backing: .buffered, defer: false) : nil
 app.setActivationPolicy(visible ? .regular : .prohibited)
 let desk = Desk(frame: NSRect(x: 0, y: 0, width: 680, height: 290))
 desk.isRichText = false
@@ -146,6 +169,10 @@ desk.isAutomaticDashSubstitutionEnabled = false
 desk.isAutomaticTextReplacementEnabled = false
 desk.isContinuousSpellCheckingEnabled = false
 desk.textStorage?.delegate = desk
+if let window = probeWindow {
+    window.contentView?.addSubview(desk)
+    window.makeFirstResponder(desk)
+}
 let encoder = JSONEncoder()
 let decoder = JSONDecoder()
 func exchange(_ line: String) {
@@ -153,6 +180,9 @@ func exchange(_ line: String) {
         let reply: Reply
         if line == "clock" {
             reply = Reply(clock: now(), focused: !visible || desk.window?.isKeyWindow == true)
+        } else if line == "transfer", let window = probeWindow, window.firstResponder === desk,
+                  window.makeFirstResponder(nil), window.firstResponder !== desk, let stop = desk.stopReceipt {
+            reply = Reply(stop: stop)
         } else if line.utf8.count <= 2048, let request = try? decoder.decode(Request.self, from: Data(line.utf8)) {
             reply = desk.send(request)
         } else {

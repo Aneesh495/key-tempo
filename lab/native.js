@@ -5,9 +5,10 @@ import { NativeClock } from './clock.js'
 import { requireThat } from '../web/core/text.js'
 
 export class NativeEditor {
-  constructor(iteration, window = false) {
+  constructor(iteration, window = false, probe = false) {
     this.iteration = iteration
-    this.child = spawn(new URL('../.build/desk', import.meta.url).pathname, window ? ['--window'] : [],
+    const args = window ? ['--window'] : probe ? ['--focus-probe'] : []
+    this.child = spawn(new URL('../.build/desk', import.meta.url).pathname, args,
       { stdio: ['pipe', 'pipe', 'ignore'] })
     this.child.on('error', () => this.close())
     this.child.stdin.on('error', () => this.close())
@@ -49,6 +50,15 @@ export class NativeEditor {
     const start = performance.now()
     const pair = await this.request(JSON.stringify({ iteration: this.iteration, ...action }), signal)
     return this.clock.align(pair, start, performance.now())
+  }
+
+  async transfer(signal) {
+    const start = performance.now()
+    const { stop } = await this.request('transfer', signal)
+    const end = performance.now()
+    requireThat(stop?.iteration === this.iteration && stop.type === 'resignFirstResponder', 'missing_receipt')
+    requireThat(stop.time + this.clock.upper >= start && stop.time + this.clock.lower <= end, 'clock_order')
+    return { ...stop, start, end }
   }
 
   close() {

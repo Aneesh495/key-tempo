@@ -7,12 +7,19 @@ async function native(spec) {
   const session = new Session(spec.text, spec.options, {
     changes: spec.changes, fast: spec.fast, record: row => events.push(row)
   })
-  const editor = new NativeEditor(session.ledger.iteration)
+  const editor = new NativeEditor(session.ledger.iteration, false, Boolean(spec.focusAfter))
   try {
     await editor.ready(session.controller.signal)
     session.ledger.start = session.ledger.last = performance.now()
-    const result = await session.play(editor)
+    const stopReceipts = []
+    const result = await session.play(editor, async () => {
+      if (events.length !== spec.focusAfter) return
+      const stop = await editor.transfer(session.controller.signal)
+      stopReceipts.push(stop)
+      session.stop('focus_lost')
+    })
     return {
+      ...(spec.focusAfter ? { stopReceipts } : {}),
       id: spec.id, iteration: session.ledger.iteration, result, events, value: session.ledger.cells.join(''),
       clock: editor.clock.samples
     }

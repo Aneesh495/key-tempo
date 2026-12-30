@@ -87,6 +87,7 @@ export function summarize(records, wallMs) {
     control: Object.fromEntries(records.filter(({ spec }) => spec.category === 'control')
       .map(({ spec, row }) => [spec.id, row.result])),
     appkit: records.some(({ spec }) => spec.surface === 'appkit')
-      ? group(records.filter(({ spec }) => spec.surface === 'appkit')) : null
+      ? group(records.filter(({ spec }) => spec.category === 'native')) : null,
+    appkitFocus: records.find(({ spec }) => spec.id === 'appkit-focus')?.row ?? null
   }
 }
