@@ -37,6 +37,7 @@ struct Reply: Encodable {
     var edit: EditReceipt?
     var error: String?
     var clock: Double?
+    var focused: Bool?
 }
 
 func now() -> Double {
@@ -110,9 +111,8 @@ final class Desk: NSTextView, NSTextStorageDelegate {
 
     func send(_ request: Request) -> Reply {
         if let cancelled { return Reply(error: cancelled) }
-        if requireFocus && (window?.isKeyWindow != true || window?.firstResponder !== self) {
-            return Reply(error: "focus_lost")
-        }
+        if requireFocus && window?.isKeyWindow != true { return Reply(error: "focus_lost") }
+        if requireFocus && window?.firstResponder !== self { return Reply(error: "focus_lost") }
         reply = Reply()
         if iteration.isEmpty { iteration = request.iteration }
         guard request.iteration == iteration, keyCount < 1536, request.key.utf16.count <= 48,
@@ -152,7 +152,7 @@ func exchange(_ line: String) {
     autoreleasepool {
         let reply: Reply
         if line == "clock" {
-            reply = Reply(clock: now())
+            reply = Reply(clock: now(), focused: !visible || desk.window?.isKeyWindow == true)
         } else if line.utf8.count <= 2048, let request = try? decoder.decode(Request.self, from: Data(line.utf8)) {
             reply = desk.send(request)
         } else {
@@ -165,6 +165,7 @@ func exchange(_ line: String) {
 }
 
 if visible {
+    app.finishLaunching()
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 300),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
     window.title = "Key Tempo   ·   AppKit bot   ·   Esc to stop"
@@ -174,9 +175,9 @@ if visible {
     desk.textContainerInset = NSSize(width: 10, height: 12)
     desk.requireFocus = true
     window.contentView?.addSubview(desk)
+    app.activate(ignoringOtherApps: true)
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(desk)
-    app.activate()
     let token = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification,
                                                        object: window, queue: .main) { _ in
         desk.cancelled = "focus_lost"
@@ -186,6 +187,10 @@ if visible {
             DispatchQueue.main.sync { exchange(line) }
         }
         DispatchQueue.main.async { app.terminate(nil) }
+    }
+    DispatchQueue.main.async {
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(desk)
     }
     app.run()
     NotificationCenter.default.removeObserver(token)

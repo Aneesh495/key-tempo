@@ -26,16 +26,19 @@ export class NativeEditor {
   }
 
   async ready(signal) {
-    const start = performance.now()
-    const { clock } = await this.request('clock', signal)
-    const stop = performance.now()
-    requireThat(Number.isFinite(clock), 'clock_order')
-    this.offset = (start + stop) / 2 - clock
-    this.clockBound = (stop - start) / 2
-    for (let i = 0; i < 8; i++) {
+    this.clockBound = Infinity
+    const deadline = performance.now() + 1500
+    for (let i = 0; i < 9; i++) {
       const start = performance.now()
-      const { clock } = await this.request('clock', signal)
+      const { clock, focused } = await this.request('clock', signal)
       const stop = performance.now()
+      requireThat(Number.isFinite(clock), 'clock_order')
+      if (!focused) {
+        requireThat(stop < deadline, 'focus_lost')
+        await new Promise(resolve => setTimeout(resolve, 20))
+        i--
+        continue
+      }
       if ((stop - start) / 2 < this.clockBound) {
         this.offset = (start + stop) / 2 - clock
         this.clockBound = (stop - start) / 2
