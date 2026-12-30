@@ -1,0 +1,65 @@
+import { deepStrictEqual, ok } from 'node:assert/strict'
+import { decode, verifyIntent, checkSchedule } from './oracle.js'
+
+const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' })
+const graphemes = text => [...segmenter.segment(text)].map(item => item.segment)
+
+export function replay(spec, row) {
+  const { result, iteration, events } = row
+  const target = graphemes(spec.text)
+  const trusted = spec.surface === 'trusted'
+  ok(row.id === spec.id && /^[0-9a-f-]{36}$/.test(iteration))
+  ok(events.length > 0 && events.length <= 1536)
+  ok(result.status === (spec.focusAfter ? 'focus_lost' : 'complete'))
+  ok(!spec.focusAfter || events.length === spec.focusAfter)
+  ok(result.start >= 0 && result.end >= events.at(-1).pair.edit.time)
+  if (trusted) ok(row.schedule.length === events.length && row.origin === result.start)
+  else verifyIntent(spec, events, target)
+  checkSchedule(spec, row)
+  let accepted = 0, mistakes = 0, erased = 0, initial = 0, first = 0
+  const buffer = []
+  for (const [index, { action, pair }] of events.entries()) {
+    const { key, edit } = pair
+    for (const event of [key, edit]) {
+      ok(event.iteration === iteration && index === event.index && event.trusted === trusted)
+      ok(Number.isFinite(event.time))
+      if (spec.surface === 'appkit') {
+        ok(row.clock.bound > 0 && row.clock.bound < 100)
+        ok(event.time === event.nativeTime + row.clock.offset)
+      }
+    }
+    ok(key.time <= edit.time)
+    if (spec.surface !== 'appkit') ok(edit.before >= key.time && edit.before <= edit.time)
+    const char = decode(key, action?.layout ?? spec.options.layout)
+    ok(char === key.key && (trusted ? !action : action.key === char))
+    if (char === 'Backspace') {
+      ok(edit.type === 'deleteContentBackward' && buffer.length > 0 && edit.data == null)
+      buffer.pop()
+      erased++
+    } else {
+      ok(edit.type === 'insertText' && char === edit.data && graphemes(char).length === 1)
+      const correct = char === target[buffer.length]
+      if (!correct) mistakes++
+      if (action?.reason !== 'repair') {
+        initial++
+        if (correct) first++
+      }
+      buffer.push(char)
+      accepted++
+    }
+    ok(buffer.join('') === edit.value && graphemes(edit.value).length === buffer.length)
+  }
+  const value = buffer.join('')
+  ok(row.value === value)
+  const correct = buffer.reduce((n, cell, i) => n + Number(cell === target[i]), 0)
+  const elapsed = events.at(-1).pair.edit.time - result.start
+  ok(elapsed > 0)
+  const scale = 12000 / elapsed
+  deepStrictEqual(result, {
+    status: spec.focusAfter ? 'focus_lost' : 'complete', start: result.start, end: result.end,
+    elapsed, accepted, mistakes, erased, correct, firstAccuracy: first / initial,
+    accuracy: correct / Math.max(buffer.length, target.length), exact: value === spec.text,
+    rawWpm: accepted * scale, wpm: correct * scale, sent: events.length, received: events.length
+  })
+  return { ...result, initial, first, target: target.length }
+}
