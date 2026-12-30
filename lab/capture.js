@@ -43,6 +43,7 @@ async function control(page, spec) {
     delete window.control
     return row
   })
+  for (const row of result.events) delete row.action
   return { ...result, schedule, origin }
 }
 

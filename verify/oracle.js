@@ -24,7 +24,7 @@ const alphabet = {
 export function decode(key, layout) {
   if (key.code === 'Backspace') return 'Backspace'
   if (layout === 'touch') {
-    ok(key.code === 'Touch' && key.kind === 'touch')
+    ok(key.code === 'Touch' && key.kind === 'touch' && !key.shift && !key.mirror)
     return key.key
   }
   if (key.code === 'Unidentified') {
@@ -32,7 +32,10 @@ export function decode(key, layout) {
     return key.key
   }
   ok(key.kind === 'key')
-  if (key.code === 'Space') return ' '
+  if (key.code === 'Space') {
+    ok(!key.shift && !key.mirror)
+    return ' '
+  }
   const row = physical.findIndex(codes => codes.includes(key.code))
   ok(row >= 0)
   const slots = physical[row]

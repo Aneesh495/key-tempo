@@ -6,9 +6,11 @@ const graphemes = text => [...segmenter.segment(text)].map(item => item.segment)
 
 export function replay(spec, row) {
   const { result, iteration, events } = row
+  const optional = spec.surface === 'appkit' ? ['clock'] : spec.surface === 'trusted' ? ['schedule', 'origin'] : []
+  deepStrictEqual(Object.keys(row).sort(), ['id', 'iteration', 'result', 'events', 'value', ...optional].sort())
   const target = graphemes(spec.text)
   const trusted = spec.surface === 'trusted'
-  ok(row.id === spec.id && /^[0-9a-f-]{36}$/.test(iteration))
+  ok(row.id === spec.id && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(iteration))
   ok(events.length > 0 && events.length <= 1536)
   ok(result.status === (spec.focusAfter ? 'focus_lost' : 'complete'))
   ok(!spec.focusAfter || events.length === spec.focusAfter)
@@ -20,6 +22,10 @@ export function replay(spec, row) {
   const buffer = []
   for (const [index, { action, pair }] of events.entries()) {
     const { key, edit } = pair
+    ok(key && edit, 'missing_receipt')
+    ok(typeof key.shift === 'boolean' && typeof key.mirror === 'boolean')
+    ok(!action || (action.code === key.code && action.kind === key.kind && action.shift === key.shift &&
+      Boolean(action.mirror) === key.mirror))
     for (const event of [key, edit]) {
       ok(event.iteration === iteration && index === event.index && event.trusted === trusted)
       ok(Number.isFinite(event.time))
@@ -33,6 +39,7 @@ export function replay(spec, row) {
     const char = decode(key, action?.layout ?? spec.options.layout)
     ok(char === key.key && (trusted ? !action : action.key === char))
     if (char === 'Backspace') {
+      ok(key.kind === 'erase' && !key.shift && !key.mirror)
       ok(edit.type === 'deleteContentBackward' && buffer.length > 0 && edit.data == null)
       buffer.pop()
       erased++

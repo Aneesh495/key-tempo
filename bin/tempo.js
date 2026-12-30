@@ -4,6 +4,7 @@ import { LabError, requireThat } from '../web/core/text.js'
 import { config } from '../web/core/config.js'
 import { NativeEditor } from '../lab/native.js'
 import { readBundle, verify } from '../verify/bundle.js'
+import { negative } from '../verify/negative.js'
 import { revision } from '../verify/source.js'
 
 async function demo(surface, input) {
@@ -52,9 +53,15 @@ async function main([command, arg, extra]) {
       console.log(JSON.stringify(await campaign(), null, 2))
       return
     }
+    case 'negative':
     case 'verify': {
       const path = arg ?? 'evidence/' + revision()
-      const summary = verify(readBundle(path), process.env.KEY_TEMPO_REVISION)
+      const bundle = readBundle(path)
+      if (command === 'negative') {
+        console.log(JSON.stringify(negative(bundle, process.env.KEY_TEMPO_REVISION)))
+        return
+      }
+      const summary = verify(bundle, process.env.KEY_TEMPO_REVISION)
       console.log(JSON.stringify({ status: 'verified', count: summary.count, challenge: summary.challenge }))
       return
     }
